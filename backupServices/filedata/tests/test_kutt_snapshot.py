@@ -109,6 +109,7 @@ class KuttSnapshotTests(unittest.TestCase):
         docker = self.root / "docker"
         docker.write_text(
             "#!/bin/sh\n"
+            "umask 022\n"
             'echo "$*" >> /work/docker-calls\n'
             'if [ "$1" = ps ] && [ -n "$FAKE_BACKUP_RUNNING" ]; then echo running; fi\n'
             'if [ "$1" = run ]; then cat > /work/restored.tar; fi\n'
@@ -123,17 +124,16 @@ class KuttSnapshotTests(unittest.TestCase):
             "-e", "FAKE_BACKUP_RUNNING=1",
             IMAGE, "/work/restore.sh", f"/work/backups/{archive.name}",
         ]
-        blocked = subprocess.run(command, input="y\n", text=True, capture_output=True)
-        self.assertNotEqual(blocked.returncode, 0)
-        self.assertIn("Stop filedata-backup", blocked.stderr)
+        cancelled = subprocess.run(command, input="n\n", text=True, capture_output=True)
+        self.assertNotEqual(cancelled.returncode, 0)
         self.assertNotIn("compose down", (self.root / "docker-calls").read_text())
-
-        command[command.index("FAKE_BACKUP_RUNNING=1")] = "FAKE_BACKUP_RUNNING="
         restored = subprocess.run(command, input="y\n", text=True, capture_output=True)
         self.assertEqual(restored.returncode, 0, restored.stdout + restored.stderr)
         calls = (self.root / "docker-calls").read_text()
         self.assertIn("compose down", calls)
         self.assertIn("compose up -d", calls)
+        self.assertIn("stop filedata-backup", calls)
+        self.assertIn("start filedata-backup", calls)
         extracted = subprocess.run(
             ["tar", "-xOf", str(self.root / "restored.tar"), "data.sqlite"],
             capture_output=True, check=True,
