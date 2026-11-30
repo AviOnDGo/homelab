@@ -2,39 +2,45 @@
 
 ## Prerequisites
 
-- Docker, Docker Compose, GPG, `zstd`, `tar`, and the `sqlite3` CLI on the host.
-- An encrypted Kutt archive downloaded from `dropbox:/App_acc/kutt`, the GPG
-  passphrase, the service `.env` containing the original JWT secret, and
-  `knowledge_network`.
-- Schedule downtime. Stop the shared `filedata-backup` container during the
-  restore; do not run concurrent backups or restores. Remember whether the
-  backup container was running so it can be restarted afterward.
+- Docker, Docker Compose, GPG, `zstd`, `tar`, the `sqlite3` CLI, and `rclone`
+  configured with the `dropbox` remote. An archive already downloaded can be
+  supplied as a path instead of using rclone.
+- The GPG passphrase, the service `.env` containing the original JWT secret,
+  and `knowledge_network`.
+- Schedule downtime. Do not run concurrent backups or restores.
 
 ## Restore Steps
 
-### 1. Navigate to Kutt and pause backups
+### 1. Navigate to Kutt
 
 ```bash
 cd knowledgeServices/kutt
-docker stop filedata-backup  # Only if it was running.
 ```
 
 ### 2. Restore the database
 
 ```bash
-./restore.sh /path/to/kutt_YYYY-MM-DD_HH-MM-SS.tar.zst.gpg
+DROPBOX_PATH=/App_acc/kutt ./restore.sh
 ```
 
-The script prompts for the passphrase and confirmation. It decrypts and checks
-the SQLite snapshot before stopping Kutt, creates the volume if needed, replaces
-the existing database and SQLite journal files, and starts Kutt. Existing data
-is overwritten. If restoration fails after Kutt stops, investigate before
-starting it again. The script refuses to run while `filedata-backup` is running.
+The script defaults to `dropbox:/Apps/kutt`; the example selects the local
+backup path. It downloads the latest matching archive, prompts for the GPG
+passphrase and confirmation, and validates the SQLite snapshot before stopping
+Kutt. It pauses `filedata-backup` if running, restores the database, starts
+Kutt, and attempts to restart the backup container on success or failure.
+Existing Kutt data is overwritten. If restoration or backup restart fails,
+check both services and recover incomplete data before relying on backups.
 
-### 3. Resume backups and clear shell state
+Use `./restore.sh --force` to skip confirmation or `./restore.sh --if-missing`
+to skip an existing volume and restore automatically when missing. Both use
+the default Dropbox path unless `DROPBOX_PATH` is set. To restore a downloaded
+archive instead, run `./restore.sh /path/to/kutt-backup.tar.zst.gpg`.
+The original JWT secret must be available to Compose. Concurrent direct
+restores and backups are not coordinated by the GCP workflow lock.
+
+### 3. Clear sensitive shell state
 
 ```bash
-docker start filedata-backup  # Only if it was running before the restore.
 unset PASSPHRASE
 ```
 
@@ -48,18 +54,24 @@ docker compose logs --tail 100 kutt
 Log in through NPM and verify that an existing short link redirects correctly.
 Check the backup cron log after the next run.
 
+For GCP, the automated workflow uses `dropbox:/Apps/kutt` instead. It forcibly
+restores after every successful Terraform apply and NPM restore; manual runs
+skip an existing volume unless forced. See the
+[GCP deployment instructions](./SERVICE_DOCUMENTATION.md#gcp-deployment).
+
 ## Troubleshooting
 
 - Check the archive, GPG passphrase and SQLite integrity if validation fails.
 - Check `.env`, the JWT secret, network, and `docker compose logs kutt`
   if startup fails. Keep Kutt stopped until the database is verified.
-- If restoration fails, restart `filedata-backup` only after the Kutt volume
-  is in a consistent state. Never run backup and restore concurrently.
+- If restoration fails, the script attempts to restart `filedata-backup` if it
+  was running. If restart fails, check and restart it manually. An incomplete
+  volume can be backed up; recover it promptly.
 
 ## Manual fallback
 
-Only use a trusted Kutt snapshot archive. With `filedata-backup` stopped and
-the archive already validated, run in Bash:
+Only use a trusted Kutt snapshot archive. Stop `filedata-backup` first if it
+is running, and validate the archive before running the following Bash commands:
 
 ```bash
 (

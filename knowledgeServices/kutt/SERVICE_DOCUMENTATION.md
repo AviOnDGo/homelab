@@ -70,7 +70,44 @@ docker compose down
 The local backup profile snapshots the live SQLite database using SQLite's
 online backup API, then compresses, GPG-encrypts, and uploads it to
 `dropbox:/App_acc/kutt` daily at 04:05, retaining backups for seven days.
-The `default` profile also includes Kutt; `prod` does not. If the SQLite
+The `default` and `prod` profiles also include Kutt. If the SQLite
 snapshot fails, the backup fails rather than copying the live files.
 The JWT secret in `.env` is not included in the database backup: back it up separately.
 Custom themes are not persisted by this setup. See [RESTORE_GUIDE.md](./RESTORE_GUIDE.md).
+
+## GCP deployment
+
+The GCP service group restores Kutt after a successful Terraform apply and NPM
+restore, then the production filedata scheduler includes `kutt_filedata`.
+**Every apply, including a no-op, overwrites the GCP database** with the latest
+matching backup in `dropbox:/Apps/kutt`. Changes since that backup are lost.
+Schedule downtime and verify the backup before each apply. Backups are
+GPG-encrypted SQLite snapshots, scheduled at 04:05 UTC with seven-day retention.
+After a failed restore, the scheduler may still start and back up incomplete
+data; check and recover promptly.
+
+Before the first apply:
+
+1. Make a fresh local Kutt backup, verify it is restorable, and copy the
+   selected `kutt_YYYY-MM-DD_HH-MM-SS.tar.zst.gpg` archive to
+   `dropbox:/Apps/kutt`. The workflow requires this production path and does
+   not fall back to `/App_acc/kutt`.
+2. Set `KUTT_JWT_SECRET` in the GitHub `prod` environment or repository secrets
+   to the original single-line JWT secret. Configure the existing Dropbox and
+   GPG secrets and allow `gcp-kutt-restore.yml` in the GCP WIF provider
+   condition, as described in the [GCP guide](../../googleCloud/README.md).
+3. Ensure the restored NPM instance has `knowledge_network`, the proxy host,
+   DNS routing and TLS certificate for the GCP hostname. Verify GCP VM
+   capacity and network reachability before exposing the service.
+
+The local and GCP databases diverge after the initial copy; backups are not
+synchronization. Choose distinct hostnames or deliberately change DNS/proxy
+routing, and configure and select the appropriate custom domain in each UI.
+
+After the workflow is on the default branch, a manual dispatch of
+`gcp-kutt-restore.yml` skips an existing Kutt volume unless `force` is selected.
+The workflow transfers the secret over SSH stdin, validates the backup before
+stopping Kutt, pauses and resumes a running backup container, and checks Kutt
+responds. It installs `rclone`, `zstd`, and `sqlite3` on the VM if needed.
+Manual restores and service scripts outside the workflow concurrency group
+must not run concurrently with backups or other restores.
