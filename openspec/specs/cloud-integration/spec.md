@@ -333,3 +333,25 @@ filedata restore workflow using the existing GCP restore transport.
 - **WHEN** the Pi-hole workflow prepares the host for restoration
 - **THEN** it SHALL replace `/etc/resolv.conf` with a copy of its current contents
 - **AND** it SHALL stop and disable systemd-resolved before restoring Pi-hole
+
+### REQ-020: Kutt GCP recovery SHALL be workflow-orchestrated
+The deployment SHALL provide reusable and manually dispatchable Kutt recovery
+from the latest encrypted SQLite snapshot in `dropbox:/Apps/kutt`.
+
+#### Scenario: Apply forcibly restores Kutt
+- **GIVEN** Terraform apply and NPM recovery succeed
+- **WHEN** the service restore group runs, including after a no-op apply
+- **THEN** it SHALL restore Kutt from the latest production snapshot with force enabled
+- **AND** it SHALL validate the database before stopping Kutt
+- **AND** the production backup scheduler SHALL wait for the service group
+
+#### Scenario: Manual recovery protects an existing volume
+- **GIVEN** a Kutt restore workflow is manually dispatched without force
+- **WHEN** `kutt_filedata` already exists
+- **THEN** it SHALL skip the restore without replacing the existing volume
+
+#### Scenario: Restore secrets remain private in transit
+- **GIVEN** the workflow receives Dropbox, GPG and Kutt JWT secrets
+- **WHEN** it invokes recovery on the VM
+- **THEN** it SHALL transmit the secrets over SSH standard input
+- **AND** it SHALL NOT place those secrets in command arguments or workflow files
