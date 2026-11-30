@@ -1,6 +1,7 @@
 #!/bin/bash
 
-set -e
+set -eo pipefail
+umask 077
 
 # Filesystem Backup Script
 # Dual-mode backup for Docker volumes:
@@ -195,6 +196,7 @@ cleanup_old_sync_crypt_backups() {
 run_archive_backup() {
   local dropbox_path_var="${VOLUME_ENV_KEY}_DROPBOX_PATH"
   local dropbox_path="${!dropbox_path_var:-}"
+  local archive_source="$SOURCE_DIR"
 
   require_env_var "${dropbox_path_var}" "${dropbox_path}"
 
@@ -203,10 +205,38 @@ run_archive_backup() {
   # Create backup directory if it doesn't exist
   mkdir -p "$BACKUP_DIR"
 
+  if [[ "$VOLUME_NAME" == "kutt" ]]; then
+    if [[ ! -f "$SOURCE_DIR/data.sqlite" ]]; then
+      echo "ERROR: Kutt SQLite database is missing"
+      send_discord_failure "Source validation" "Kutt SQLite database is missing"
+      exit 1
+    fi
+    SNAPSHOT_DIR=$(mktemp -d)
+    trap 'rm -rf -- "$SNAPSHOT_DIR"' EXIT
+    echo "Creating a consistent Kutt SQLite snapshot..."
+    if ! sqlite3 -readonly -cmd ".timeout 10000" "$SOURCE_DIR/data.sqlite" \
+      ".backup '${SNAPSHOT_DIR}/data.sqlite'"; then
+      echo "ERROR: Kutt SQLite snapshot failed"
+      send_discord_failure "SQLite snapshot" "Could not snapshot the Kutt database"
+      exit 1
+    fi
+    archive_source="$SNAPSHOT_DIR"
+  fi
+
   # Phase 1: Create tar archive
   echo "[1/5] Creating tar archive..."
-  tar -cf - -C "$SOURCE_DIR" "${TAR_EXCLUDES[@]}" . \
-    | zstd -6 -T1 -o "$BACKUP_FILE"
+  if ! tar -cf - -C "$archive_source" "${TAR_EXCLUDES[@]}" . \
+    | zstd -6 -T1 -o "$BACKUP_FILE"; then
+    echo "ERROR: Failed to create backup archive"
+    send_discord_failure "Tar archive" "Failed to create backup archive for $VOLUME_NAME"
+    rm -f -- "$BACKUP_FILE"
+    exit 1
+  fi
+  if [[ "$VOLUME_NAME" == "kutt" ]]; then
+    rm -f -- "$SNAPSHOT_DIR/data.sqlite"
+    rmdir -- "$SNAPSHOT_DIR"
+    trap - EXIT
+  fi
 
   if [ ! -f "$BACKUP_FILE" ]; then
     echo "ERROR: Failed to create backup archive"
@@ -219,9 +249,14 @@ run_archive_backup() {
 
   # Phase 2: GPG Encryption
   echo "[2/5] Encrypting with GPG (AES256)..."
-  printf '%s\n' "$GPG_PASSPHRASE" | gpg --symmetric --cipher-algo AES256 \
+  if ! printf '%s\n' "$GPG_PASSPHRASE" | gpg --symmetric --cipher-algo AES256 \
       --batch --yes --passphrase-fd 0 \
-      -o "$BACKUP_FILE_GPG" "$BACKUP_FILE"
+      -o "$BACKUP_FILE_GPG" "$BACKUP_FILE"; then
+    echo "ERROR: Failed to encrypt backup"
+    send_discord_failure "GPG encryption" "Failed to encrypt backup for $VOLUME_NAME"
+    rm -f -- "$BACKUP_FILE" "$BACKUP_FILE_GPG"
+    exit 1
+  fi
 
   if [ ! -f "$BACKUP_FILE_GPG" ]; then
     echo "ERROR: Failed to encrypt backup"
@@ -345,6 +380,12 @@ fi
 
 configure_volume_excludes
 validate_romm_sync_source
+
+if [[ "$VOLUME_NAME" == "kutt" && "$BACKUP_MODE" != "archive" ]]; then
+  echo "ERROR: Kutt requires archive mode for its SQLite snapshot"
+  send_discord_failure "Configuration" "Kutt requires archive mode"
+  exit 1
+fi
 
 case "$BACKUP_MODE" in
   archive)

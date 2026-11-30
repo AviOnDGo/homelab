@@ -8,6 +8,8 @@ The filedata backup service provides automated backups of Docker volumes for the
 - `sync-crypt`: `rclone sync` to a configured crypt remote, with optional dated retention for replaced/deleted files
 
 Immich, Paperless, and RomM filedata use `sync-crypt` mode; the other registered services use `archive` mode.
+Kutt's archive contains an online SQLite snapshot, rather than a copy of the
+live database files. A missing database or failed snapshot fails the backup.
 
 **Key Features:**
 - Automated daily backups via cron scheduling
@@ -118,6 +120,7 @@ HOST_PROFILE=local # Change to prod as appropriate; see default syntax below.
 - `bash` - Script execution
 - `findutils` - File cleanup utilities
 - `gnupg` - GPG encryption
+- `sqlite` - consistent Kutt database snapshots
 - `tar` - Archive creation
 - `zstd` - Compression
 
@@ -195,7 +198,7 @@ The host profiles select these volumes:
 |---------|-------|
 | Default | Every registered volume |
 | Prod | `freshrss`, `npm`, `pihole`, `vaultwarden` |
-| Local | `hermes`, `n8n`, `omniroute`, `openwebui`, `romm`, `paperless`, `radicale`, `immich`, `npm` |
+| Local | `hermes`, `n8n`, `omniroute`, `openwebui`, `romm`, `kutt`, `paperless`, `radicale`, `immich`, `npm` |
 
 OmniRoute's `omniroute_filedata` volume contains provider credentials and is
 included in the default and Local profiles. Its archive backups use GPG

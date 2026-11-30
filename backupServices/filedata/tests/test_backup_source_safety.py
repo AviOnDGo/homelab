@@ -112,6 +112,7 @@ class BackupSourceSafetyTests(unittest.TestCase):
         result = self.run_backup("/proc", "archive")
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual((self.root / "passphrase-input").read_text(), "-n\n")
+        self.assertEqual(list((self.root / "backups").iterdir()), [])
 
 
 if __name__ == "__main__":
