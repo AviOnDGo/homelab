@@ -40,7 +40,7 @@ class KuttSecretTests(unittest.TestCase):
     def test_requires_nonempty_secret(self):
         for secret in ("", "KUTT_JWT_SECRET=\n"):
             with self.subTest(secret=secret):
-                self.values.write_text("KUTT_DOMAIN=links.example.com\n" + secret)
+                self.values.write_text(secret)
                 result = self.compose(COMPOSE, "config", "-q")
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("secret", result.stderr)
@@ -53,9 +53,7 @@ class KuttSecretTests(unittest.TestCase):
         )
         if image.returncode:
             self.skipTest("Kutt image is not available locally")
-        self.values.write_text(
-            f"KUTT_DOMAIN=links.example.com\nKUTT_JWT_SECRET={SECRET}\n"
-        )
+        self.values.write_text(f"KUTT_JWT_SECRET={SECRET}\n")
         result = self.compose(COMPOSE, "config", "--format", "json")
         self.assertEqual(result.returncode, 0, result.stderr)
         config = json.loads(result.stdout)
@@ -68,7 +66,10 @@ class KuttSecretTests(unittest.TestCase):
         service["command"] = [
             "node", "-e",
             "const fs = require('fs');"
-            "if (process.env.KUTT_JWT_SECRET || process.env.JWT_SECRET ||"
+            "const hasSecretEnv = !!(process.env.KUTT_JWT_SECRET || process.env.JWT_SECRET);"
+            "const env = require('./server/env');"
+            "if (hasSecretEnv ||"
+            "env.DEFAULT_DOMAIN !== 'localhost:3000' ||"
             f"fs.readFileSync(process.env.JWT_SECRET_FILE, 'utf8') !== '{SECRET}')"
             "process.exit(1);",
         ]
