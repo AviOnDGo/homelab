@@ -211,6 +211,8 @@ in `PAPERLESS_OCR_LANGUAGES`.
 ### REQ-035: Kutt URL Shortener
 Kutt SHALL run on `knowledge_network` without a published host port, using SQLite
 in the external `kutt_filedata` volume and no Redis service.
+Kutt SHALL use the upstream default domain `localhost:3000` unless an operator
+explicitly configures another default domain.
 
 #### Scenario: Kutt deployment and backup
 - **GIVEN** Kutt is deployed on the local host
@@ -218,3 +220,9 @@ in the external `kutt_filedata` volume and no Redis service.
 - **THEN** Kutt SHALL use `/var/lib/kutt/data.sqlite` for persistent state
 - **AND** its JWT secret SHALL be supplied from a separate secret file
 - **AND** the local and default filedata profiles SHALL back up a consistent SQLite snapshot
+
+#### Scenario: Custom domain is selected in the UI
+- **GIVEN** an operator has added an NPM hostname as a custom domain in Kutt
+- **WHEN** a user creates a link and selects that domain in advanced options
+- **THEN** the link SHALL use the selected hostname
+- **AND** Kutt SHALL continue to use `localhost:3000` for links without a custom domain
