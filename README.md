@@ -47,6 +47,7 @@ or service data.
 | Container | Purpose |
 |-----------|---------|
 | `freshrss` | RSS aggregator |
+| `kutt` | URL shortener |
 | `paperless` | Document management (OCR) |
 | `radicale` | CalDAV/CardDAV service |
 
