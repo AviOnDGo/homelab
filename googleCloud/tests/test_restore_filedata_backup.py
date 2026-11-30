@@ -64,7 +64,7 @@ case "$1" in
       fi
     elif [[ "$2" == ls ]]; then
       [[ "${FAIL_VOLUME_LIST:-0}" != 1 ]] || exit 1
-      for volume in freshrss_filedata npm_filedata pihole_filedata vaultwarden_filedata; do
+      for volume in freshrss_filedata kutt_filedata npm_filedata pihole_filedata vaultwarden_filedata; do
         if [[ ",${MISSING_VOLUMES:-}," != *",$volume,"* ]]; then
           printf '%s\\n' "$volume"
         fi
@@ -134,7 +134,7 @@ esac
             "DISCORD_WEBHOOK_URL",
         ):
             self.assertEqual(values[name].replace("$$", "$"), self.env[name])
-        for name in ("FRESHRSS", "NPM", "PIHOLE", "VAULTWARDEN"):
+        for name in ("FRESHRSS", "KUTT", "NPM", "PIHOLE", "VAULTWARDEN"):
             self.assertEqual(values[f"{name}_DROPBOX_PATH"], f"/Apps/{name.lower()}")
 
     def test_missing_volumes_are_skipped_and_reported_to_discord(self):
@@ -190,7 +190,8 @@ esac
         self.env["EXISTING_CONTAINER"] = "1"
         for variables in (
             {"MISSING_VOLUMES": (
-                "freshrss_filedata,npm_filedata,pihole_filedata,vaultwarden_filedata"
+                "freshrss_filedata,kutt_filedata,npm_filedata,pihole_filedata,"
+                "vaultwarden_filedata"
             )},
             {"FAIL_VOLUME_LIST": "1"},
         ):

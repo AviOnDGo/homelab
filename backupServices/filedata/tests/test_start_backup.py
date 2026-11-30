@@ -250,13 +250,13 @@ else:
     def test_prod_selects_the_same_volumes_as_the_prod_compose(self):
         volumes = (
             "freshrss_filedata\nnpm_filedata\npihole_filedata\n"
-            "vaultwarden_filedata\nhermes_filedata"
+            "vaultwarden_filedata\nkutt_filedata\nhermes_filedata"
         )
         result = self.run_start("prod", MOCK_VOLUMES=volumes)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stderr, "")
         override = (self.root / "override.yml").read_text()
-        for name in ("freshrss", "npm", "pihole", "vaultwarden"):
+        for name in ("freshrss", "kutt", "npm", "pihole", "vaultwarden"):
             self.assertIn(f"{name}_filedata:/backup-sources/{name}:ro", override)
         self.assertNotIn("hermes_filedata", override)
 

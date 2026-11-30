@@ -197,7 +197,7 @@ The host profiles select these volumes:
 | Profile | Scope |
 |---------|-------|
 | Default | Every registered volume |
-| Prod | `freshrss`, `npm`, `pihole`, `vaultwarden` |
+| Prod | `freshrss`, `kutt`, `npm`, `pihole`, `vaultwarden` |
 | Local | `hermes`, `n8n`, `omniroute`, `openwebui`, `romm`, `kutt`, `paperless`, `radicale`, `immich`, `npm` |
 
 OmniRoute's `omniroute_filedata` volume contains provider credentials and is
