@@ -9,6 +9,12 @@ services:
     environment:
       OPENCODE_SERVER_USERNAME: ${OPENCODE_SERVER_USERNAME:-}
       OPENCODE_SERVER_PASSWORD: ${OPENCODE_SERVER_PASSWORD:-}
+      HTTP_PROXY: http://gluetun:8888
+      HTTPS_PROXY: http://gluetun:8888
+      http_proxy: http://gluetun:8888
+      https_proxy: http://gluetun:8888
+      NO_PROXY: localhost,127.0.0.1,::1,opencode,ollama,openwebui,omniroute,hermes
+      no_proxy: localhost,127.0.0.1,::1,opencode,ollama,openwebui,omniroute,hermes
     # ports:
     #   - "127.0.0.1:4096:4096"
     volumes:
@@ -19,9 +25,13 @@ services:
           create_host_path: false
     networks:
       - ai_network
+      - security_network
     restart: unless-stopped
 
 networks:
   ai_network:
     external: true
     name: ai_network
+  security_network:
+    external: true
+    name: security_network

@@ -519,29 +519,35 @@ The Hermes service directory SHALL contain documentation covering environment se
 ### REQ-045: OpenCode Isolated Coding Agent Service
 The AI services category SHALL define OpenCode as an independently managed
 container built from the pinned `opencode-ai` package version, connected to
-`ai_network`, with only the configured Obsidian vault bind-mounted at
-`/workspace`. OpenCode session, configuration, and cache data SHALL NOT be
-persisted in a Docker volume. The Compose service SHALL NOT set `cap_drop` or
-`security_opt`, retaining Docker's default capability and privilege settings
-for cloud model provider access. OpenCode SHALL NOT receive Docker socket
-access.
+`ai_network` and `security_network`, with only the configured Obsidian vault
+bind-mounted at `/workspace`. OpenCode session, configuration, and cache data
+SHALL NOT be persisted in a Docker volume. The Compose service SHALL NOT set
+`cap_drop` or `security_opt`, retaining Docker's default capability and
+privilege settings for cloud model provider access. OpenCode SHALL NOT receive
+Docker socket access. Proxy-aware external HTTP(S) requests SHALL use the
+Gluetun HTTP proxy at `http://gluetun:8888`, with loopback and local service
+hosts excluded.
 
 #### Scenario: OpenCode service mounts only the Obsidian vault
 - **GIVEN** `aiServices/opencode/docker-compose.yml` is deployed with its web
   runtime enabled
 - **WHEN** the container configuration is inspected
 - **THEN** the container SHALL be attached to `ai_network`
+- **AND** the container SHALL be attached to `security_network`
 - **AND** the configured Obsidian vault SHALL be mounted at `/workspace`
 - **AND** no Docker volume or other host directory SHALL be mounted
 - **AND** `cap_drop` and `security_opt` SHALL NOT be configured
 - **AND** the Docker socket SHALL NOT be mounted
 
 #### Scenario: OpenCode accesses cloud model providers
-- **GIVEN** the OpenCode container uses Docker's default capability and
-  privilege settings
+- **GIVEN** OpenCode can reach a healthy Gluetun HTTP proxy
 - **WHEN** OpenCode makes an outbound request to a configured cloud model provider
-- **THEN** OpenCode SHALL be able to establish an outbound connection to that
-  provider
+- **THEN** the HTTP(S) request SHALL use `http://gluetun:8888`
+
+#### Scenario: OpenCode accesses a local service
+- **GIVEN** the local service hostname is in the proxy bypass list
+- **WHEN** OpenCode makes an HTTP(S) request to that hostname
+- **THEN** the request SHALL bypass the Gluetun proxy
 
 #### Scenario: OpenCode web server requires authentication
 - **GIVEN** the OpenCode web runtime is enabled

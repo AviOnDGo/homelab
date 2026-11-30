@@ -8,7 +8,7 @@ that vault.
 ## Prerequisites
 
 - Docker and Docker Compose
-- The external `ai_network`
+- The external `ai_network` and `security_network`, and a healthy Gluetun proxy
 - A restored Obsidian vault directory on the host
 - `aiServices/opencode/.env` configured with the vault's absolute path and a
   strong server password
@@ -59,8 +59,10 @@ and Git report their versions. Verify the restored vault is available there.
 
 ## Troubleshooting
 
-- **The service does not start:** Check the Compose logs, ensure `ai_network`
-  exists, and verify that the password is set.
+- **The service does not start:** Check the Compose logs, ensure both external
+  networks exist, and verify that the password is set.
+- **Cloud requests fail:** Check that Gluetun is healthy and reachable on
+  `security_network`.
 - **The workspace is unavailable:** Ensure `OBSIDIAN_VAULT_PATH` is an
   absolute path to an existing, readable host directory.
 - **OpenCode sessions are missing:** Session data is not persisted by this
