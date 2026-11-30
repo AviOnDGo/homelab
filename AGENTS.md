@@ -375,6 +375,12 @@ volume declarations, and cron jobs:
 - Group source-volume mounts, top-level volume declarations, and cron jobs alphabetically by
   service category, then alphabetically by service name within each category. Sort multiple
   volumes for the same service by their purpose suffix. Apply the same order to disabled entries.
+- Assign filedata and database backup start times by entry order in their respective
+  `backup-volumes.conf` and `backup-databases.conf` registries: the first entry in each SHALL
+  start at 07:01, and each following entry SHALL start one minute later. Preserve each entry's
+  remaining cron fields. Recalculate the minute assignments after adding or reordering entries.
+  If either registry needs more than 59 start times, ask the operator before choosing another
+  schedule window.
 - Use category labels matching the service directories: AI Services, Container Services,
   Financial Services, Gaming Services, Knowledge Services, Media Services, Security Services,
   and Stream Services, as applicable. Insert any new category alphabetically.

@@ -158,6 +158,19 @@ else:
                 self.assertIn("--project-directory", (self.root / "args").read_text())
                 self.assertFalse(list(self.root.glob("postgres-compose.*.yml")))
 
+    def test_backup_schedules_follow_registry_order(self):
+        entries = [
+            line.split("|")
+            for line in (self.root / "backup-databases.conf").read_text().splitlines()
+            if line and not line.startswith("#")
+        ]
+        self.assertLessEqual(len(entries), 59)
+        for minute, entry in enumerate(entries, start=1):
+            with self.subTest(name=entry[0]):
+                schedule = entry[5].split()
+                self.assertEqual(len(schedule), 5)
+                self.assertEqual(schedule[:2], [f"{minute:02d}", "7"])
+
     def test_missing_resources_or_invalid_registry_fail_before_compose(self):
         cases = (
             (("local",), {"MOCK_VOLUMES": VOLUMES.replace("immich_postgresdata", "")}),
@@ -245,20 +258,21 @@ else:
     def test_schedule_validation_checks_field_count_and_characters(self):
         registry = self.root / "backup-databases.conf"
         original = registry.read_text()
+        original_schedule = "01 7 * * *"
         for schedule in (
             "5 3 * *",
             "5 3 * * * *",
             "5 3 * * *;invalid",
         ):
             with self.subTest(schedule=schedule):
-                registry.write_text(original.replace("5 3 * * *", schedule))
+                registry.write_text(original.replace(original_schedule, schedule))
                 result = self.run_start("prod")
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("Invalid entry", result.stderr)
                 self.assertFalse((self.root / "args").exists())
 
         schedule = "0,30 1-3/2 * JAN,MAR MON-FRI"
-        registry.write_text(original.replace("5 3 * * *", schedule))
+        registry.write_text(original.replace(original_schedule, schedule))
         result = self.run_start("prod")
         self.assertEqual(result.returncode, 0, result.stderr)
         environment = self.merged_config()["services"]["db-backup"]["environment"]
@@ -277,7 +291,7 @@ else:
         environment = self.merged_config(resolve_env=True)["services"]["db-backup"][
             "environment"
         ]
-        self.assertEqual(environment["FIREFLY_CRON_SCHEDULE"], "5 3 * * *")
+        self.assertEqual(environment["FIREFLY_CRON_SCHEDULE"], "01 7 * * *")
         self.assertEqual(environment["DB_BACKUP_FIREFLY_RETENTION_DAYS"], "120")
         self.assertEqual(environment["FIREFLY_BACKUP_RETENTION_DAYS"], "90")
 
@@ -366,7 +380,7 @@ else:
                 self.assertEqual(result.returncode, expected_status, result.stderr)
                 if expected_status == 0:
                     self.assertIn(
-                        "5 3 * * * sh /usr/local/bin/backup-script.sh firefly\n",
+                        "01 7 * * * sh /usr/local/bin/backup-script.sh firefly\n",
                         crontab.read_text(),
                     )
                 else:

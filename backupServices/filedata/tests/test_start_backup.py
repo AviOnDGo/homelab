@@ -180,27 +180,27 @@ else:
             "romm",
         }
         expected = {
-            "hermes": ("14", "35 2 * * *"),
-            "n8n": ("30", "25 2 * * *"),
-            "omniroute": ("14", "30 2 * * *"),
-            "openwebui": ("14", "20 2 * * *"),
-            "firefox": ("14", "10 4 * * *"),
-            "syncthing": ("7", "15 1 * * *"),
-            "romm": ("30", "0 5 * * *"),
-            "freshrss": ("7", "0 4 * * *"),
-            "paperless": ("0", "15 4 * * *"),
-            "radicale": ("7", "0 3 * * *"),
-            "immich-library": ("30", "0 3 * * *"),
-            "immich-profile": ("30", "15 3 * * *"),
-            "immich-upload": ("30", "30 3 * * *"),
-            "jackett": ("7", "30 4 * * *"),
-            "jellyfin": ("7", "20 1 * * *"),
-            "radarr": ("2", "20 4 * * *"),
-            "sonarr": ("2", "25 4 * * *"),
-            "transmission": ("7", "35 4 * * *"),
-            "npm": ("57", "10 2 */7 * *"),
-            "pihole": ("61", "0 2 */10 * *"),
-            "vaultwarden": ("7", "15 2 * * *"),
+            "hermes": ("14", "01 7 * * *"),
+            "n8n": ("30", "02 7 * * *"),
+            "omniroute": ("14", "03 7 * * *"),
+            "openwebui": ("14", "04 7 * * *"),
+            "firefox": ("14", "05 7 * * *"),
+            "syncthing": ("7", "06 7 * * *"),
+            "romm": ("30", "07 7 * * *"),
+            "freshrss": ("7", "08 7 * * *"),
+            "paperless": ("0", "09 7 * * *"),
+            "radicale": ("7", "10 7 * * *"),
+            "immich-library": ("30", "11 7 * * *"),
+            "immich-profile": ("30", "12 7 * * *"),
+            "immich-upload": ("30", "13 7 * * *"),
+            "jackett": ("7", "14 7 * * *"),
+            "jellyfin": ("7", "15 7 * * *"),
+            "radarr": ("2", "16 7 * * *"),
+            "sonarr": ("2", "17 7 * * *"),
+            "transmission": ("7", "18 7 * * *"),
+            "npm": ("57", "19 7 */7 * *"),
+            "pihole": ("61", "20 7 */10 * *"),
+            "vaultwarden": ("7", "21 7 * * *"),
         }
         entries = [
             line.split("|")
@@ -225,6 +225,19 @@ else:
             text = (ROOT / example).read_text()
             for suffix in ("_BACKUP_MODE=", "_RETENTION_DAYS=", "_CRON_SCHEDULE="):
                 self.assertNotIn(suffix, text)
+
+    def test_backup_schedules_follow_registry_order(self):
+        entries = [
+            line.split("|")
+            for line in (ROOT / "backup-volumes.conf").read_text().splitlines()
+            if line and not line.startswith("#")
+        ]
+        self.assertLessEqual(len(entries), 59)
+        for minute, entry in enumerate(entries, start=1):
+            with self.subTest(name=entry[0]):
+                schedule = entry[5].split()
+                self.assertEqual(len(schedule), 5)
+                self.assertEqual(schedule[:2], [f"{minute:02d}", "7"])
 
     def test_invalid_or_missing_registry_policy_stops_deployment(self):
         for entry in (
@@ -325,7 +338,7 @@ else:
         values = json.loads(config.stdout)["services"]["filedata-backup"]["environment"]
         self.assertEqual(values["ROMM_BACKUP_MODE"], "sync-crypt")
         self.assertEqual(values["ROMM_RETENTION_DAYS"], "30")
-        self.assertEqual(values["ROMM_CRON_SCHEDULE"], "0 5 * * *")
+        self.assertEqual(values["ROMM_CRON_SCHEDULE"], "07 7 * * *")
         self.assertEqual(values["ROMM_SYNC_CRYPT_REMOTE"], "filen-crypt:/Romm")
         self.assertEqual(values["DROPBOX_AUTH_TOKEN"], "fixture-token")
 
@@ -401,7 +414,7 @@ else:
         compose = json.loads(config.stdout)
         service = compose["services"]["filedata-backup"]
         self.assertEqual(
-            service["environment"]["NPM_CRON_SCHEDULE"], "10 2 */7 * *"
+            service["environment"]["NPM_CRON_SCHEDULE"], "19 7 */7 * *"
         )
         self.assertEqual(service["environment"]["NPM_RETENTION_DAYS"], "57")
         self.assertEqual(service["environment"]["NPM_BACKUP_MODE"], "archive")
@@ -428,7 +441,7 @@ else:
         )
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertIn(
-            "10 2 */7 * * /bin/bash /usr/local/bin/backup-script.sh npm",
+            "19 7 */7 * * /bin/bash /usr/local/bin/backup-script.sh npm",
             crontab.read_text(),
         )
         run = subprocess.run(
