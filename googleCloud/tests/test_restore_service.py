@@ -137,6 +137,29 @@ echo "disabled inactive" > "$TEST_RESOLVER_STATE"
                 self.assertFalse(self.arguments.exists())
                 self.env[variable] = original
 
+    def test_kutt_transports_jwt_secret_and_restore_files(self) -> None:
+        self.env.update(SERVICE="kutt", FORCE="true", KUTT_JWT_SECRET="test-jwt-value")
+        result = self.invoke()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        arguments = self.arguments.read_text()
+        self.assertIn(" _ --force kutt", arguments)
+        self.assertNotIn(self.env["KUTT_JWT_SECRET"], arguments + result.stdout)
+        lines = self.stream.read_bytes().split(b"\n", 4)
+        self.assertEqual(base64.b64decode(lines[3]).decode(), self.env["KUTT_JWT_SECRET"])
+        with tarfile.open(fileobj=io.BytesIO(lines[4])) as archive:
+            self.assertEqual(
+                set(archive.getnames()), {"restore.sh", "docker-compose.yml"}
+            )
+
+    def test_kutt_rejects_missing_or_multiline_jwt_secret(self) -> None:
+        self.env["SERVICE"] = "kutt"
+        for value in ("", "first\nsecond"):
+            with self.subTest(value=value):
+                self.env["KUTT_JWT_SECRET"] = value
+                result = self.invoke()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse(self.arguments.exists())
+
     def test_ssh_failure_is_reported(self) -> None:
         self.env["GCLOUD_EXIT"] = "1"
         self.assertNotEqual(self.invoke().returncode, 0)

@@ -417,6 +417,7 @@ jobs:
       FIREFLY_DB_PASSWORD: ${{ secrets.FIREFLY_DB_PASSWORD }}
       FIREFLY_STATIC_CRON_TOKEN: ${{ secrets.FIREFLY_STATIC_CRON_TOKEN }}
       PIHOLE_WEB_PASSWORD: ${{ secrets.PIHOLE_WEB_PASSWORD }}
+      KUTT_JWT_SECRET: ${{ secrets.KUTT_JWT_SECRET }}
 
   restore-watchtower:
     name: Restore Watchtower

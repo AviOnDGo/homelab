@@ -11,6 +11,7 @@ case "$SERVICE" in
   npm) service_dir=securityServices/npm ;;
   pihole) service_dir=securityServices/pihole ;;
   freshrss) service_dir=knowledgeServices/freshrss ;;
+  kutt) service_dir=knowledgeServices/kutt ;;
   vaultwarden) service_dir=securityServices/vaultwarden ;;
   firefly) service_dir=financialServices/firefly ;;
   watchtower) service_dir=securityServices/watchtower ;;
@@ -64,6 +65,13 @@ fi
 if [[ "$SERVICE" == pihole ]]; then
   : "${PIHOLE_WEB_PASSWORD:?Missing PIHOLE_WEB_PASSWORD secret}"
 fi
+if [[ "$SERVICE" == kutt ]]; then
+  : "${KUTT_JWT_SECRET:?Missing KUTT_JWT_SECRET secret}"
+  if [[ "$KUTT_JWT_SECRET" == *$'\n'* || "$KUTT_JWT_SECRET" == *$'\r'* ]]; then
+    echo "KUTT_JWT_SECRET must be a single line." >&2
+    exit 1
+  fi
+fi
 
 case "$FORCE" in
   false) mode=--if-missing ;;
@@ -86,6 +94,8 @@ fi
     printf '%s' "$FIREFLY_STATIC_CRON_TOKEN" | base64 -w0; echo
   elif [[ "$SERVICE" == pihole ]]; then
     printf '%s' "$PIHOLE_WEB_PASSWORD" | base64 -w0; echo
+  elif [[ "$SERVICE" == kutt ]]; then
+    printf '%s' "$KUTT_JWT_SECRET" | base64 -w0; echo
   fi
   tar -C "$service_dir" -cf - restore.sh docker-compose.yml
 } | gcloud compute ssh --quiet "$VM_NAME" \
@@ -115,6 +125,11 @@ fi
       WEB_PASSWORD="$(printf %s "$web_password64" | base64 -d && printf .)"
       export WEB_PASSWORD="${WEB_PASSWORD%.}"
       unset web_password64
+    elif [[ "$2" == kutt ]]; then
+      read -r jwt64
+      KUTT_JWT_SECRET="$(printf %s "$jwt64" | base64 -d && printf .)"
+      export KUTT_JWT_SECRET="${KUTT_JWT_SECRET%.}"
+      unset jwt64
     fi
     workdir=$(mktemp -d /tmp/service-restore-workflow.XXXXXXXX)
     trap "rm -rf -- \"\$workdir\"" EXIT
@@ -125,9 +140,14 @@ fi
       mv -fT "$workdir/resolv.conf" /etc/resolv.conf
       systemctl disable --now systemd-resolved
     fi
-    if ! command -v rclone >/dev/null || ! command -v zstd >/dev/null; then
+    if ! command -v rclone >/dev/null || ! command -v zstd >/dev/null ||
+       { [[ "$2" == kutt ]] && ! command -v sqlite3 >/dev/null; }; then
       apt-get update
-      apt-get install -y --no-install-recommends rclone zstd
+      if [[ "$2" == kutt ]]; then
+        apt-get install -y --no-install-recommends rclone zstd sqlite3
+      else
+        apt-get install -y --no-install-recommends rclone zstd
+      fi
     fi
     export token="$(printf %s "$token64" | base64 -d)"
     export refresh="$(printf %s "$refresh64" | base64 -d)"

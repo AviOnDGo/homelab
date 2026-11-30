@@ -19,12 +19,25 @@ on:
         required: false
       PIHOLE_WEB_PASSWORD:
         required: false
+      KUTT_JWT_SECRET:
+        required: false
 
 permissions:
   contents: read
   id-token: write
 
 jobs:
+  restore-kutt:
+    name: Restore Kutt
+    uses: ./.github/workflows/gcp-kutt-restore.yml
+    with:
+      force: true
+    secrets:
+      DROPBOX_AUTH_TOKEN: ${{ secrets.DROPBOX_AUTH_TOKEN }}
+      DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
+      GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+      KUTT_JWT_SECRET: ${{ secrets.KUTT_JWT_SECRET }}
+
   restore-freshrss:
     name: Restore FreshRSS
     uses: ./.github/workflows/gcp-freshrss-restore.yml
