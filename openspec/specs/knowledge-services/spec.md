@@ -221,6 +221,12 @@ explicitly configures another default domain.
 - **AND** its JWT secret SHALL be supplied from a separate secret file
 - **AND** the local and default filedata profiles SHALL back up a consistent SQLite snapshot
 
+#### Scenario: GCP production backup
+- **GIVEN** Kutt is deployed on the GCP production host
+- **WHEN** the production filedata scheduler is generated
+- **THEN** it SHALL include `kutt_filedata` and back up a consistent SQLite snapshot
+- **AND** its encrypted archive destination SHALL be `dropbox:/Apps/kutt`
+
 #### Scenario: Custom domain is selected in the UI
 - **GIVEN** an operator has added an NPM hostname as a custom domain in Kutt
 - **WHEN** a user creates a link and selects that domain in advanced options
