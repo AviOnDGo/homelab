@@ -771,3 +771,12 @@ browsers, Python packages, bridge source, and session data.
 - **THEN** `home/.cache/pip/`, `.npm/_cacache/`, and `.cache/hermes-pycache/` SHALL NOT be included
 - **AND** `scripts/whatsapp-bridge/node_modules/` SHALL NOT be included
 - **AND** installed browsers, Python packages, bridge source, session data, and configuration SHALL be retained
+
+### REQ-044: Hermes filedata backups are disabled
+The filedata registry SHALL leave the Hermes backup entry disabled for all
+profiles without deleting existing backups.
+
+#### Scenario: Hermes volume is present on a selected host
+- **GIVEN** `hermes_filedata` exists on a host
+- **WHEN** a filedata backup profile is generated
+- **THEN** it SHALL NOT mount or schedule Hermes filedata

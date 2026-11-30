@@ -5,6 +5,10 @@ stored as GPG-encrypted `.tar.zst.gpg` archives. The Obsidian vault is mounted
 from the host through `OBSIDIAN_VAULT_PATH`; it is not included in this volume
 backup and must be restored separately from its own backup.
 
+Hermes filedata backups are currently disabled. Existing archives remain
+available for restoration, but no new scheduled backups are created after the
+backup scheduler is recreated with the updated registry.
+
 New backups exclude the pip download cache, npm content cache, and Hermes
 Python bytecode cache. They are repopulated as the corresponding tools are used.
 The WhatsApp bridge's `node_modules/` is also excluded; Hermes reinstalls it

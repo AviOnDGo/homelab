@@ -9,7 +9,12 @@ The filedata backup service provides automated backups of Docker volumes for the
 
 Immich, Paperless, and RomM filedata use `sync-crypt` mode; the other registered services use `archive` mode.
 
-Hermes backups exclude `home/.cache/pip/`, `.npm/_cacache/`, and
+Hermes filedata backups are disabled in the registry for all profiles. Existing
+archives are not deleted or pruned by a disabled job. Recreate the scheduler
+with `./start-backup.sh local` on the Local host to apply the change; the
+running container keeps its previous jobs until recreated.
+
+When enabled, Hermes backups exclude `home/.cache/pip/`, `.npm/_cacache/`, and
 `.cache/hermes-pycache/`. These caches are repopulated as the corresponding
 tools are used. They also exclude `scripts/whatsapp-bridge/node_modules/`.
 When WhatsApp connects, Hermes reinstalls missing bridge dependencies using npm;
@@ -209,7 +214,7 @@ The host profiles select these volumes:
 |---------|-------|
 | Default | Every registered volume |
 | Prod | `freshrss`, `npm`, `pihole`, `vaultwarden` |
-| Local | `hermes`, `n8n`, `omniroute`, `openwebui`, `romm`, `paperless`, `radicale`, `immich`, `npm` |
+| Local | `n8n`, `omniroute`, `openwebui`, `romm`, `paperless`, `radicale`, `immich`, `npm` |
 
 OmniRoute's `omniroute_filedata` volume contains provider credentials and is
 included in the default and Local profiles. Its archive backups use GPG

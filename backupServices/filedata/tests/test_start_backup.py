@@ -138,18 +138,25 @@ else:
                 self.assertIn("ERROR:", result.stderr)
                 self.assertFalse((self.root / "args").exists())
 
-    def test_default_selects_local_only_entries_when_present(self):
-        result = self.run_start(
-            "default", "local", MOCK_VOLUMES="hermes_filedata\nromm_filedata"
-        )
-        self.assertEqual(result.returncode, 0, result.stderr)
-        override = (self.root / "override.yml").read_text()
-        self.assertIn("hermes_filedata:/backup-sources/hermes:ro", override)
-        self.assertIn("romm_filedata:/backup-sources/romm:ro", override)
-        self.assertIn("HERMES_CRON_SCHEDULE", override)
-        self.assertIn("ROMM_CRON_SCHEDULE", override)
-        self.assertIn("HERMES_BACKUP_MODE: archive", override)
-        self.assertIn("ROMM_BACKUP_MODE: sync-crypt", override)
+    def test_disabled_hermes_is_not_selected_by_any_profile(self):
+        volumes = "hermes_filedata\nromm_filedata\nnpm_filedata"
+        for profile, destination in (
+            ("default", "local"),
+            ("default", "prod"),
+            ("local", None),
+            ("prod", None),
+        ):
+            with self.subTest(profile=profile):
+                result = self.run_start(profile, destination, MOCK_VOLUMES=volumes)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                override = (self.root / "override.yml").read_text()
+                self.assertNotIn("hermes_filedata", override)
+                self.assertNotIn("/backup-sources/hermes", override)
+                self.assertNotIn("HERMES_CRON_SCHEDULE", override)
+                self.assertNotIn("/backup-script.sh hermes", override)
+                if profile != "prod":
+                    self.assertIn("romm_filedata:/backup-sources/romm:ro", override)
+                    self.assertIn("ROMM_BACKUP_MODE: sync-crypt", override)
 
     def test_media_backups_run_in_local_and_default_but_not_prod(self):
         names = ("jackett", "radarr", "sonarr", "transmission")
@@ -180,27 +187,26 @@ else:
             "romm",
         }
         expected = {
-            "hermes": ("14", "01 7 * * *"),
-            "n8n": ("30", "02 7 * * *"),
-            "omniroute": ("14", "03 7 * * *"),
-            "openwebui": ("14", "04 7 * * *"),
-            "firefox": ("14", "05 7 * * *"),
-            "syncthing": ("7", "06 7 * * *"),
-            "romm": ("30", "07 7 * * *"),
-            "freshrss": ("7", "08 7 * * *"),
-            "paperless": ("0", "09 7 * * *"),
-            "radicale": ("7", "10 7 * * *"),
-            "immich-library": ("30", "11 7 * * *"),
-            "immich-profile": ("30", "12 7 * * *"),
-            "immich-upload": ("30", "13 7 * * *"),
-            "jackett": ("7", "14 7 * * *"),
-            "jellyfin": ("7", "15 7 * * *"),
-            "radarr": ("2", "16 7 * * *"),
-            "sonarr": ("2", "17 7 * * *"),
-            "transmission": ("7", "18 7 * * *"),
-            "npm": ("57", "19 7 */7 * *"),
-            "pihole": ("61", "20 7 */10 * *"),
-            "vaultwarden": ("7", "21 7 * * *"),
+            "n8n": ("30", "01 7 * * *"),
+            "omniroute": ("14", "02 7 * * *"),
+            "openwebui": ("14", "03 7 * * *"),
+            "firefox": ("14", "04 7 * * *"),
+            "syncthing": ("7", "05 7 * * *"),
+            "romm": ("30", "06 7 * * *"),
+            "freshrss": ("7", "07 7 * * *"),
+            "paperless": ("0", "08 7 * * *"),
+            "radicale": ("7", "09 7 * * *"),
+            "immich-library": ("30", "10 7 * * *"),
+            "immich-profile": ("30", "11 7 * * *"),
+            "immich-upload": ("30", "12 7 * * *"),
+            "jackett": ("7", "13 7 * * *"),
+            "jellyfin": ("7", "14 7 * * *"),
+            "radarr": ("2", "15 7 * * *"),
+            "sonarr": ("2", "16 7 * * *"),
+            "transmission": ("7", "17 7 * * *"),
+            "npm": ("57", "18 7 */7 * *"),
+            "pihole": ("61", "19 7 */10 * *"),
+            "vaultwarden": ("7", "20 7 * * *"),
         }
         entries = [
             line.split("|")
@@ -338,7 +344,7 @@ else:
         values = json.loads(config.stdout)["services"]["filedata-backup"]["environment"]
         self.assertEqual(values["ROMM_BACKUP_MODE"], "sync-crypt")
         self.assertEqual(values["ROMM_RETENTION_DAYS"], "30")
-        self.assertEqual(values["ROMM_CRON_SCHEDULE"], "07 7 * * *")
+        self.assertEqual(values["ROMM_CRON_SCHEDULE"], "06 7 * * *")
         self.assertEqual(values["ROMM_SYNC_CRYPT_REMOTE"], "filen-crypt:/Romm")
         self.assertEqual(values["DROPBOX_AUTH_TOKEN"], "fixture-token")
 
@@ -414,7 +420,7 @@ else:
         compose = json.loads(config.stdout)
         service = compose["services"]["filedata-backup"]
         self.assertEqual(
-            service["environment"]["NPM_CRON_SCHEDULE"], "19 7 */7 * *"
+            service["environment"]["NPM_CRON_SCHEDULE"], "18 7 */7 * *"
         )
         self.assertEqual(service["environment"]["NPM_RETENTION_DAYS"], "57")
         self.assertEqual(service["environment"]["NPM_BACKUP_MODE"], "archive")
@@ -441,7 +447,7 @@ else:
         )
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertIn(
-            "19 7 */7 * * /bin/bash /usr/local/bin/backup-script.sh npm",
+            "18 7 */7 * * /bin/bash /usr/local/bin/backup-script.sh npm",
             crontab.read_text(),
         )
         run = subprocess.run(
