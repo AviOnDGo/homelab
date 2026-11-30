@@ -5,6 +5,10 @@ stored as GPG-encrypted `.tar.zst.gpg` archives. The Obsidian vault is mounted
 from the host through `OBSIDIAN_VAULT_PATH`; it is not included in this volume
 backup and must be restored separately from its own backup.
 
+New backups exclude the pip download cache, npm content cache, and Hermes
+Python bytecode cache. They are repopulated as the corresponding tools are used;
+installed browsers and dependencies remain included.
+
 ## Prerequisites
 
 - Docker and Docker Compose

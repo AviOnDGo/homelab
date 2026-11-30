@@ -9,6 +9,11 @@ The filedata backup service provides automated backups of Docker volumes for the
 
 Immich, Paperless, and RomM filedata use `sync-crypt` mode; the other registered services use `archive` mode.
 
+Hermes backups exclude `home/.cache/pip/`, `.npm/_cacache/`, and
+`.cache/hermes-pycache/`. These caches are repopulated as the corresponding
+tools are used. Installed browsers, Python packages, and WhatsApp bridge
+dependencies remain in the backup. Existing archives are unchanged.
+
 Pi-hole backups exclude `gravity_old.db` and the contents of `listsCache/`.
 They retain `gravity.db`, query history, configuration, and SQLite sidecars.
 Pi-hole recreates its old gravity copy on a later update when space permits and

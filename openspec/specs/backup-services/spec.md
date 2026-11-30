@@ -759,3 +759,13 @@ downloaded lists while retaining the current databases and configuration.
 - **WHEN** the backup is created
 - **THEN** `gravity_old.db` and the contents of `listsCache/` SHALL NOT be included
 - **AND** `gravity.db`, `pihole-FTL.db`, their SQLite sidecars, and configuration SHALL be retained
+
+### REQ-043: Hermes filedata backups exclude rebuildable caches
+Hermes filedata backups SHALL exclude pip, npm content, and Hermes Python
+bytecode caches while retaining installed browsers and dependencies.
+
+#### Scenario: Hermes backup excludes selected caches
+- **GIVEN** a Hermes filedata backup runs
+- **WHEN** the backup is created
+- **THEN** `home/.cache/pip/`, `.npm/_cacache/`, and `.cache/hermes-pycache/` SHALL NOT be included
+- **AND** installed browsers, Python packages, WhatsApp dependencies, and configuration SHALL be retained
