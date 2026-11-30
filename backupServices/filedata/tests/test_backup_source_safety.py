@@ -1,5 +1,8 @@
+import io
 import os
+import shutil
 import subprocess
+import tarfile
 import tempfile
 import unittest
 from pathlib import Path
@@ -53,14 +56,14 @@ class BackupSourceSafetyTests(unittest.TestCase):
             "DISCORD_WEBHOOK_URL": "https://example.invalid/test",
         }
 
-    def run_backup(self, source, mode):
+    def run_backup(self, source, mode, name="sample"):
         return subprocess.run(
-            ["bash", str(self.script), "sample"],
+            ["bash", str(self.script), name],
             env={
                 **self.env,
                 "TEST_SOURCE_DIR": str(source),
                 "TEST_BACKUP_DIR": str(self.root / "backups"),
-                "SAMPLE_BACKUP_MODE": mode,
+                f"{name.upper()}_BACKUP_MODE": mode,
             },
             text=True,
             capture_output=True,
@@ -112,6 +115,98 @@ class BackupSourceSafetyTests(unittest.TestCase):
         result = self.run_backup("/proc", "archive")
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual((self.root / "passphrase-input").read_text(), "-n\n")
+
+    @unittest.skipUnless(
+        shutil.which("zstd") and shutil.which("tar"), "tar and zstd required"
+    )
+    def test_pihole_archive_excludes_rebuildable_files_only(self):
+        source = self.root / "source"
+        (source / "listsCache" / "nested").mkdir(parents=True)
+        (source / "other").mkdir()
+        for name in (
+            "gravity.db",
+            "gravity.db-wal",
+            "gravity.db-shm",
+            "pihole-FTL.db",
+            "pihole-FTL.db-wal",
+            "pihole-FTL.db-shm",
+            "pihole.toml",
+            "gravity_old.db",
+            "listsCache/list.domains",
+            "listsCache/nested/list.etag",
+            "other/gravity_old.db",
+        ):
+            (source / name).write_text(name)
+
+        mountinfo = self.root / "mountinfo"
+        mountinfo.write_text(f"1 0 0:1 / {source} rw - tmpfs tmpfs rw\n")
+        self.script.write_text(
+            self.script.read_text().replace("/proc/self/mountinfo", str(mountinfo))
+        )
+        for name in ("tar", "zstd"):
+            (self.bin / name).unlink()
+        (self.bin / "gpg").write_text(
+            '#!/bin/sh\n'
+            'while [ "$#" -gt 0 ]; do\n'
+            '  if [ "$1" = -o ]; then shift; output="$1"; fi\n'
+            '  input="$1"; shift\n'
+            'done\n'
+            'cp "$input" "$output"\n'
+        )
+        (self.bin / "rclone").write_text(
+            '#!/bin/sh\nif [ "$1" = listremotes ]; then echo dropbox:; fi\n'
+        )
+        self.env["PIHOLE_DROPBOX_PATH"] = "/test"
+        self.env["SAMPLE_DROPBOX_PATH"] = "/test"
+        for name in ("pihole", "sample"):
+            with self.subTest(volume=name):
+                result = self.run_backup(source, "archive", name)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                archive = next((self.root / "backups").glob(f"{name}_*.tar.zst.gpg"))
+                data = subprocess.run(
+                    ["zstd", "-dc", str(archive)], capture_output=True, check=True
+                ).stdout
+                with tarfile.open(fileobj=io.BytesIO(data)) as tar:
+                    members = set(tar.getnames())
+                for retained in (
+                    "./gravity.db",
+                    "./gravity.db-wal",
+                    "./gravity.db-shm",
+                    "./pihole-FTL.db",
+                    "./pihole-FTL.db-wal",
+                    "./pihole-FTL.db-shm",
+                    "./pihole.toml",
+                    "./listsCache",
+                    "./other/gravity_old.db",
+                ):
+                    self.assertIn(retained, members)
+                for excluded in (
+                    "./gravity_old.db",
+                    "./listsCache/list.domains",
+                    "./listsCache/nested/list.etag",
+                ):
+                    self.assertEqual(excluded in members, name != "pihole")
+
+    def test_pihole_sync_passes_matching_exclusions(self):
+        source = self.root / "source"
+        source.mkdir()
+        mountinfo = self.root / "mountinfo"
+        mountinfo.write_text(f"1 0 0:1 / {source} rw - tmpfs tmpfs rw\n")
+        self.script.write_text(
+            self.script.read_text().replace("/proc/self/mountinfo", str(mountinfo))
+        )
+        (self.bin / "rclone").write_text(
+            '#!/bin/sh\n'
+            'if [ "$1" = listremotes ]; then echo test:; else '
+            'printf "%s\\n" "$@" > "$TEST_CALLS"; fi\n'
+        )
+        self.env["PIHOLE_SYNC_CRYPT_REMOTE"] = "test:/test"
+        self.env["PIHOLE_RETENTION_DAYS"] = "0"
+        result = self.run_backup(source, "sync-crypt", "pihole")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        args = self.calls.read_text().splitlines()
+        self.assertIn("--exclude=/gravity_old.db", args)
+        self.assertIn("--exclude=/listsCache/**", args)
 
 
 if __name__ == "__main__":

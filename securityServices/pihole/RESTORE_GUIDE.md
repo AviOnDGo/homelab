@@ -98,4 +98,9 @@ docker exec pihole pihole-FTL /etc/pihole/pihole-FTL.db 'PRAGMA integrity_check;
 
 - Persistent volume: `pihole_filedata`
 - Backup format: `*.tar.zst.gpg`
+- New backups exclude `gravity_old.db` and the contents of `listsCache/`, but
+  retain `gravity.db`, including configured lists and custom rules. Pi-hole
+  recreates the old gravity copy on a later update when space permits and
+  downloads the list cache during a successful gravity update. Until then,
+  failed list downloads cannot fall back to the excluded cache.
 - Web admin access path and DNS behavior are documented in `SERVICE_DOCUMENTATION.md`

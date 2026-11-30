@@ -107,6 +107,13 @@ configure_volume_excludes() {
       RCLONE_EXCLUDES+=(--exclude="/vector_db/**")
       echo "Filter: excluding cache and vector_db"
       ;;
+    pihole)
+      TAR_EXCLUDES+=(--exclude="./gravity_old.db")
+      TAR_EXCLUDES+=(--exclude="./listsCache/*")
+      RCLONE_EXCLUDES+=(--exclude="/gravity_old.db")
+      RCLONE_EXCLUDES+=(--exclude="/listsCache/**")
+      echo "Filter: excluding gravity_old.db and listsCache contents"
+      ;;
   esac
 }
 

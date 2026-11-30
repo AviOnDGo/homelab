@@ -749,3 +749,13 @@ files or exposed in command arguments.
 - **WHEN** sending the configured Discord alert fails
 - **THEN** the available database scheduler SHALL start
 - **AND** the workflow SHALL report failure
+
+### REQ-042: Pi-hole filedata backups exclude rebuildable gravity artifacts
+Pi-hole filedata backups SHALL exclude the previous gravity database and cached
+downloaded lists while retaining the current databases and configuration.
+
+#### Scenario: Pi-hole backup excludes rebuildable artifacts
+- **GIVEN** a Pi-hole filedata backup runs
+- **WHEN** the backup is created
+- **THEN** `gravity_old.db` and the contents of `listsCache/` SHALL NOT be included
+- **AND** `gravity.db`, `pihole-FTL.db`, their SQLite sidecars, and configuration SHALL be retained

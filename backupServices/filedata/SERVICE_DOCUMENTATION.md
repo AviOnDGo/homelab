@@ -9,6 +9,12 @@ The filedata backup service provides automated backups of Docker volumes for the
 
 Immich, Paperless, and RomM filedata use `sync-crypt` mode; the other registered services use `archive` mode.
 
+Pi-hole backups exclude `gravity_old.db` and the contents of `listsCache/`.
+They retain `gravity.db`, query history, configuration, and SQLite sidecars.
+Pi-hole recreates its old gravity copy on a later update when space permits and
+downloads cached lists on a successful gravity update. Until then, failed list
+downloads cannot fall back to the excluded cache. Existing archives are unchanged.
+
 **Key Features:**
 - Automated daily backups via cron scheduling
 - Per-service mode selection via the backup volume registry
