@@ -10,9 +10,8 @@ is stored in the external `kutt_filedata` volume; no host port is published.
    configure a proxy host for that name with scheme `http`, forward hostname
    `kutt`, and forward port `3000`. Enable an SSL certificate and Force SSL.
    NPM must be connected to the external `knowledge_network`.
-2. From this directory, copy `.env.example` to `.env`. Set `KUTT_DOMAIN` to
-   the hostname only, without `https://` or a trailing slash. Set
-   `KUTT_JWT_SECRET` to a long random string. Generate one with:
+2. From this directory, copy `.env.example` to `.env`. Set `KUTT_JWT_SECRET`
+   to a long random string. Generate one with:
 
    ```bash
    openssl rand -hex 32
@@ -36,8 +35,10 @@ is stored in the external `kutt_filedata` volume; no host port is published.
 
 4. As soon as the HTTPS proxy is reachable, visit
    `https://<your-domain>/create-admin` and create the first administrator
-   before exposing the service to untrusted users. Verify login, create a
-   short link, and test its redirect.
+   before exposing the service to untrusted users. Log in, add the NPM
+   hostname as a custom domain in Kutt's settings, and select it under
+   **Show advanced options** when creating a link. Test the link's redirect.
+   The selected domain must point to NPM and have an HTTPS certificate.
 5. From `backupServices/filedata`, run `./start-backup.sh local` after creating
    the volume. This rebuilds and recreates the shared backup container.
    Verify `docker exec filedata-backup crontab -l` includes `kutt` and check
@@ -45,10 +46,18 @@ is stored in the external `kutt_filedata` volume; no host port is published.
 
 Kutt trusts proxy headers. Do not expose its port directly to untrusted clients;
 ensure NPM and any proxy in front of it are correctly configured and trusted.
+Kutt's default domain remains `localhost:3000`; links created without selecting
+a custom domain use that address and are not shareable with other devices.
+Adding a custom domain in the UI does not change the default domain. Kutt also
+generates custom-domain links with `http://` by default, even behind an HTTPS
+proxy. To generate `https://` links, add `CUSTOM_DOMAIN_USE_HTTPS: "true"` under
+the service's `environment` in `docker-compose.yml` and recreate the container
+with `docker compose up -d`. NPM must already serve HTTPS for that domain.
+
 Registration and anonymous links are disabled. Mail is disabled, so email-based
 signup and password resets are unavailable. Rate limiting uses process memory
 without Redis and resets on restart. HTTPS is required for production login
-cookies and the generated default-domain links.
+cookies.
 
 ## Operations and backups
 
