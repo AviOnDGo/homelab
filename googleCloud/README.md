@@ -24,7 +24,7 @@ Execution behavior:
 	- Exception: for temporary testing only, workflow_dispatch can set `enforce_main_guard=false`.
 - VM replacement plans are blocked by default. A reviewed manual run can set
   `allow_vm_replacement=true` after data backup and recovery preparation.
-- Before every apply, schedule NPM, FreshRSS, Vaultwarden, Firefly, and Pi-hole downtime, back up
+- Before every apply, schedule NPM, FreshRSS, Kutt, Vaultwarden, Firefly, and Pi-hole downtime, back up
   their current data, and verify that their latest Dropbox backups are current
   and usable.
 - After successful apply, the reusable NPM restore workflow runs in `prod` and
@@ -41,6 +41,11 @@ Execution behavior:
   volume unless `force` is enabled. The separate job may require another `prod`
   approval. Before deployment, allow its workflow ref in the WIF provider
   condition below. See the [FreshRSS restore guide](../knowledgeServices/freshrss/RESTORE_GUIDE.md).
+- After successful apply and NPM restore, Kutt is forcibly restored from the
+  latest `dropbox:/Apps/kutt` snapshot, even after a no-op apply. Changes since
+  that backup are lost. Manual runs skip an existing volume unless `force` is
+  enabled. Configure the Kutt secret and WIF trust and seed the production
+  backup before the first apply; see the [Kutt guide](../knowledgeServices/kutt/SERVICE_DOCUMENTATION.md#gcp-deployment).
 - After successful apply and NPM restore, Vaultwarden is forcibly restored from
   its latest backup, including after a no-op apply. It is skipped if NPM fails
   or is skipped. Manual runs skip an existing volume unless `force` is enabled.
@@ -68,7 +73,7 @@ Execution behavior:
   [Watchtower restore guide](../securityServices/watchtower/RESTORE_GUIDE.md).
 - After apply and NPM restore succeed, the
   [service restore group](../.github/workflows/gcp-service-restores.yml) runs
-  FreshRSS, Vaultwarden, Firefly, and Pi-hole. Add future service restore jobs
+  FreshRSS, Kutt, Vaultwarden, Firefly, and Pi-hole. Add future service restore jobs
   to this group so both backup schedulers wait for them too.
 - After every grouped restore finishes, whether successful or failed, the
   filedata backup scheduler is rebuilt and started with the `prod` profile.
@@ -280,13 +285,18 @@ Optional Dropbox credentials for rclone on the VM:
 	- After onboarding, the apply job runs `scripts/host/configure-rclone.sh` on the VM as root. It installs rclone and configures a verified `dropbox` remote in `/root/.config/rclone/rclone.conf`.
 	- Tokens and the script are sent over SSH stdin, not command lines. If either secret is missing, the step warns and skips.
 
-The NPM, FreshRSS, Vaultwarden, Firefly, and Pi-hole restore workflows require `DROPBOX_AUTH_TOKEN`,
+The NPM, FreshRSS, Kutt, Vaultwarden, Firefly, and Pi-hole restore workflows require `DROPBOX_AUTH_TOKEN`,
 `DROPBOX_REFRESH_TOKEN`, and `GPG_PASSPHRASE` in `prod` (or repository secrets).
 Each restore's `prod` job
 receives environment secrets independently; repository secrets are explicitly
 passed to the reusable workflow. Missing credentials fail the restore job.
 OIDC trust restrictions must also allow the reusable workflow's
 `job_workflow_ref`, as well as manual runs of that workflow.
+
+Kutt also requires the original `KUTT_JWT_SECRET` as a single-line `prod`
+environment or repository secret. It travels via SSH stdin and is mounted as
+a Docker secret; supply it again for manual Compose recreation. The temporary
+workflow files and downloaded backup are removed after the restore.
 
 Firefly additionally requires `FIREFLY_APP_KEY`, `FIREFLY_DB_USERNAME`,
 `FIREFLY_DB_PASSWORD`, and `FIREFLY_STATIC_CRON_TOKEN` as `prod` environment
@@ -386,6 +396,7 @@ assertion.ref == "refs/heads/main" &&
 (assertion.job_workflow_ref == "OWNER/REPO/.github/workflows/gcp-vm-deploy.yml@refs/heads/main" ||
  assertion.job_workflow_ref == "OWNER/REPO/.github/workflows/gcp-npm-restore.yml@refs/heads/main" ||
  assertion.job_workflow_ref == "OWNER/REPO/.github/workflows/gcp-freshrss-restore.yml@refs/heads/main" ||
+ assertion.job_workflow_ref == "OWNER/REPO/.github/workflows/gcp-kutt-restore.yml@refs/heads/main" ||
  assertion.job_workflow_ref == "OWNER/REPO/.github/workflows/gcp-duckdns-update.yml@refs/heads/main" ||
  assertion.job_workflow_ref == "OWNER/REPO/.github/workflows/gcp-vaultwarden-restore.yml@refs/heads/main" ||
  assertion.job_workflow_ref == "OWNER/REPO/.github/workflows/gcp-firefly-restore.yml@refs/heads/main" ||
