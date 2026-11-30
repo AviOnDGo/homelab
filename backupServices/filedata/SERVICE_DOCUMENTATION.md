@@ -11,8 +11,11 @@ Immich, Paperless, and RomM filedata use `sync-crypt` mode; the other registered
 
 Hermes backups exclude `home/.cache/pip/`, `.npm/_cacache/`, and
 `.cache/hermes-pycache/`. These caches are repopulated as the corresponding
-tools are used. Installed browsers, Python packages, and WhatsApp bridge
-dependencies remain in the backup. Existing archives are unchanged.
+tools are used. They also exclude `scripts/whatsapp-bridge/node_modules/`.
+When WhatsApp connects, Hermes reinstalls missing bridge dependencies using npm;
+this requires network access and a successful npm install. Bridge source and
+session data, installed browsers, and Python packages remain in the backup.
+Existing archives are unchanged.
 
 Pi-hole backups exclude `gravity_old.db` and the contents of `listsCache/`.
 They retain `gravity.db`, query history, configuration, and SQLite sidecars.

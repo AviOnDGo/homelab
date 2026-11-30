@@ -195,18 +195,25 @@ class BackupSourceSafetyTests(unittest.TestCase):
     @unittest.skipUnless(
         shutil.which("zstd") and shutil.which("tar"), "tar and zstd required"
     )
-    def test_hermes_archive_excludes_only_selected_caches(self):
+    def test_hermes_archive_excludes_rebuildable_data(self):
         source = self.root / "source"
         excluded = (
             "home/.cache/pip/http-v2/data",
             ".npm/_cacache/content/data",
             ".cache/hermes-pycache/nested/module.pyc",
+            "scripts/whatsapp-bridge/node_modules/package/index.js",
+            "scripts/whatsapp-bridge/node_modules/.hermes-pkg-hash",
         )
         retained = (
             "config.yaml",
             "home/.local/lib/python3.14/site-packages/playwright/module.py",
             ".playwright-browsers/chromium/browser",
-            "scripts/whatsapp-bridge/node_modules/package/index.js",
+            "scripts/whatsapp-bridge/package.json",
+            "scripts/whatsapp-bridge/package-lock.json",
+            "scripts/whatsapp-bridge/bridge.js",
+            "whatsapp/session/creds.json",
+            "platforms/whatsapp/session/credentials.json",
+            "scripts/other/node_modules/package/index.js",
             "home/.cache/other/data",
             ".npm/other/data",
             ".cache/other/data",
@@ -268,6 +275,7 @@ class BackupSourceSafetyTests(unittest.TestCase):
             "/home/.cache/pip/**",
             "/.npm/_cacache/**",
             "/.cache/hermes-pycache/**",
+            "/scripts/whatsapp-bridge/node_modules/**",
         ):
             self.assertIn(f"--exclude={path}", args)
 

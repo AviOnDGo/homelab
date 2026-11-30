@@ -6,8 +6,11 @@ from the host through `OBSIDIAN_VAULT_PATH`; it is not included in this volume
 backup and must be restored separately from its own backup.
 
 New backups exclude the pip download cache, npm content cache, and Hermes
-Python bytecode cache. They are repopulated as the corresponding tools are used;
-installed browsers and dependencies remain included.
+Python bytecode cache. They are repopulated as the corresponding tools are used.
+The WhatsApp bridge's `node_modules/` is also excluded; Hermes reinstalls it
+when WhatsApp connects, requiring npm and network access. If installation fails,
+WhatsApp cannot connect until dependencies are installed. Bridge source and
+session data, installed browsers, and Python packages remain included.
 
 ## Prerequisites
 

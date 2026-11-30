@@ -97,10 +97,12 @@ configure_volume_excludes() {
       TAR_EXCLUDES+=(--exclude="./home/.cache/pip")
       TAR_EXCLUDES+=(--exclude="./.npm/_cacache")
       TAR_EXCLUDES+=(--exclude="./.cache/hermes-pycache")
+      TAR_EXCLUDES+=(--exclude="./scripts/whatsapp-bridge/node_modules")
       RCLONE_EXCLUDES+=(--exclude="/home/.cache/pip/**")
       RCLONE_EXCLUDES+=(--exclude="/.npm/_cacache/**")
       RCLONE_EXCLUDES+=(--exclude="/.cache/hermes-pycache/**")
-      echo "Filter: excluding pip, npm, and Hermes Python caches"
+      RCLONE_EXCLUDES+=(--exclude="/scripts/whatsapp-bridge/node_modules/**")
+      echo "Filter: excluding pip, npm, Python caches and WhatsApp bridge dependencies"
       ;;
     paperless)
       TAR_EXCLUDES+=(--exclude="./documents/thumbnails")
