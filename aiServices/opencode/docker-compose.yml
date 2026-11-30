@@ -13,8 +13,8 @@ services:
       HTTPS_PROXY: http://gluetun:8888
       http_proxy: http://gluetun:8888
       https_proxy: http://gluetun:8888
-      NO_PROXY: localhost,127.0.0.1,::1,opencode,ollama,openwebui,omniroute,hermes
-      no_proxy: localhost,127.0.0.1,::1,opencode,ollama,openwebui,omniroute,hermes
+      NO_PROXY: localhost,127.0.0.1,::1,192.168.178.192,opencode,ollama,openwebui,omniroute,hermes
+      no_proxy: localhost,127.0.0.1,::1,192.168.178.192,opencode,ollama,openwebui,omniroute,hermes
     # ports:
     #   - "127.0.0.1:4096:4096"
     volumes:
