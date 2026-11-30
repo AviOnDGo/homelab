@@ -1,6 +1,12 @@
 name: "GCP Restore: Kutt"
 
 on:
+  # Temporary: remove this trigger and the push-specific FORCE condition after deployment.
+  push:
+    branches:
+      - feat/kutt-service
+    paths:
+      - .github/workflows/gcp-kutt-restore.yml
   workflow_call:
     inputs:
       force:
@@ -65,7 +71,7 @@ jobs:
       - name: Restore Kutt on VM
         env:
           SERVICE: kutt
-          FORCE: ${{ inputs.force || false }}
+          FORCE: ${{ github.event_name == 'push' || inputs.force || false }}
           VM_NAME: ${{ vars.GCP_VM_NAME || 'gcp-debian-free-tier-vm' }}
           PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
           ZONE: ${{ vars.GCP_ZONE }}
