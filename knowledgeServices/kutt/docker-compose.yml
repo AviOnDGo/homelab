@@ -1,0 +1,41 @@
+name: kutt
+
+services:
+  kutt:
+    image: kutt/kutt:v3.2.6
+    container_name: kutt
+    restart: unless-stopped
+    environment:
+      TZ: UTC
+      DEFAULT_DOMAIN: ${KUTT_DOMAIN:?Set KUTT_DOMAIN}
+      DB_CLIENT: better-sqlite3
+      DB_FILENAME: /var/lib/kutt/data.sqlite
+      REDIS_ENABLED: "false"
+      ENABLE_RATE_LIMIT: "true"
+      DISALLOW_REGISTRATION: "true"
+      DISALLOW_ANONYMOUS_LINKS: "true"
+      TRUST_PROXY: "true"
+      JWT_SECRET_FILE: /run/secrets/kutt_jwt_secret
+    secrets:
+      - kutt_jwt_secret
+    volumes:
+      - kutt_filedata:/var/lib/kutt
+    networks:
+      - knowledge_network
+    # ports:
+    #   - "127.0.0.1:3000:3000"
+
+networks:
+  knowledge_network:
+    external: true
+    name: knowledge_network
+
+volumes:
+  kutt_filedata:
+    external: true
+    name: kutt_filedata
+
+secrets:
+  kutt_jwt_secret:
+    # An empty source is invalid, so Compose rejects missing or empty secrets.
+    environment: ${KUTT_JWT_SECRET:+KUTT_JWT_SECRET}
