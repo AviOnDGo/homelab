@@ -207,3 +207,14 @@ in `PAPERLESS_OCR_LANGUAGES`.
 - **WHEN** OCR language configuration is reviewed
 - **THEN** the primary language SHALL be `eng`
 - **AND** additional installed languages SHALL include `nld` and `hin`
+
+### REQ-035: Kutt URL Shortener
+Kutt SHALL run on `knowledge_network` without a published host port, using SQLite
+in the external `kutt_filedata` volume and no Redis service.
+
+#### Scenario: Kutt deployment and backup
+- **GIVEN** Kutt is deployed on the local host
+- **WHEN** its Compose and backup configuration are inspected
+- **THEN** Kutt SHALL use `/var/lib/kutt/data.sqlite` for persistent state
+- **AND** its JWT secret SHALL be supplied from a separate secret file
+- **AND** the local and default filedata profiles SHALL back up a consistent SQLite snapshot
