@@ -390,3 +390,17 @@ The Transmission service documentation SHALL distinguish proxy-aware HTTP(S) req
 - **WHEN** its operator documentation is reviewed
 - **THEN** HTTP(S) proxy behavior SHALL be described separately from BitTorrent peer traffic
 - **AND** the documentation SHALL state that the current proxy variables alone do not tunnel peer traffic
+
+### REQ-038: FlareSolverr Supports Jackett
+The Jackett Compose stack SHALL run a FlareSolverr container on `media_network` and `security_network`, configure its browser proxy as `http://gluetun:8888`, and SHALL NOT publish its API port on the host. Jackett SHALL bypass its HTTP proxy for the `flaresolverr` hostname.
+
+#### Scenario: Jackett connects to FlareSolverr
+- **GIVEN** the Jackett stack is running and Jackett's FlareSolverr API URL is set to `http://flaresolverr:8191`
+- **WHEN** Jackett sends a request to the FlareSolverr API
+- **THEN** the request SHALL bypass Jackett's HTTP proxy
+- **AND** FlareSolverr SHALL use the configured Gluetun proxy for browser requests
+
+#### Scenario: FlareSolverr API remains internal
+- **GIVEN** the Jackett stack is deployed
+- **WHEN** Docker port bindings are inspected
+- **THEN** the FlareSolverr API port SHALL NOT be published on the host

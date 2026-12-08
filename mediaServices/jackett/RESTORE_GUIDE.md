@@ -44,7 +44,9 @@ docker compose logs --tail 100 jackett
 ```
 
 Confirm the expected indexers are present and that Sonarr and Radarr can reach
-`http://jackett:9117`.
+`http://jackett:9117`. Confirm the FlareSolverr API URL in Jackett is
+`http://flaresolverr:8191` and test an affected indexer. Backups made before
+FlareSolverr was configured require setting the URL in the Jackett dashboard.
 
 ### 5. Clean up sensitive shell state
 
@@ -58,7 +60,8 @@ unset PASSPHRASE
 ## Verification
 
 Confirm `jackett_filedata` is mounted at `/config` and the Jackett container is
-running with `docker compose ps`.
+running with `docker compose ps`. Confirm the `flaresolverr` container is also
+running; it has no persistent data to restore.
 
 ## Troubleshooting
 
