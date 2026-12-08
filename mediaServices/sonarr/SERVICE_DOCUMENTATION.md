@@ -53,7 +53,7 @@ If `/tv` is not writable by `abc`, check the directory permissions and confirm t
 ```bash
 docker exec sonarr id abc
 docker exec sonarr ls -ldn /tv /downloads
-docker exec --user 1000:1000 sonarr sh -c 'test -w /tv && test -w /downloads'
+docker exec --user 1000:1000 sonarr sh -c 'test -w /tv && test -x /tv && test -w /downloads && test -x /downloads'
 ```
 
 ## Backup Coverage
