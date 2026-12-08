@@ -3,9 +3,21 @@ set -euo pipefail
 
 # shellcheck source=/dev/null
 source /etc/os-release
-codename=${UBUNTU_CODENAME:-${VERSION_CODENAME:-}}
-if [[ ${ID:-} != ubuntu || ! $codename =~ ^[a-z]+$ ]]; then
-  printf 'Docker setup requires Ubuntu with an identifiable release codename.\n' >&2
+case "${ID:-}" in
+  ubuntu)
+    codename=${UBUNTU_CODENAME:-${VERSION_CODENAME:-}}
+    ;;
+  linuxmint)
+    codename=${UBUNTU_CODENAME:-}
+    ;;
+  *)
+    codename=
+    ;;
+esac
+if [[ ! $codename =~ ^[a-z]+$ ]]; then
+  printf '%s\n' \
+    'Docker setup requires Ubuntu or Ubuntu-based Linux Mint with an identifiable Ubuntu release codename.' \
+    >&2
   exit 1
 fi
 
