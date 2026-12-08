@@ -45,8 +45,9 @@ docker compose logs --tail 100 jackett
 
 Confirm the expected indexers are present and that Sonarr and Radarr can reach
 `http://jackett:9117`. Confirm the FlareSolverr API URL in Jackett is
-`http://flaresolverr:8191` and test an affected indexer. Backups made before
-FlareSolverr was configured require setting the URL in the Jackett dashboard.
+`http://flaresolverr:8191` and its HTTP proxy is set to host `gluetun` and port
+`8888`. Set or correct these dashboard settings if the backup lacks them, then
+test an affected indexer and check both containers' logs.
 
 ### 5. Clean up sensitive shell state
 

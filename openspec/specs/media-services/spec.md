@@ -392,13 +392,13 @@ The Transmission service documentation SHALL distinguish proxy-aware HTTP(S) req
 - **AND** the documentation SHALL state that the current proxy variables alone do not tunnel peer traffic
 
 ### REQ-038: FlareSolverr Supports Jackett
-The Jackett Compose stack SHALL run a FlareSolverr container on `media_network` and `security_network`, configure its browser proxy as `http://gluetun:8888`, and SHALL NOT publish its API port on the host. Jackett SHALL bypass its HTTP proxy for the `flaresolverr` hostname.
+The Jackett Compose stack SHALL run a FlareSolverr container on `media_network` and `security_network`, configure its default browser proxy as `http://gluetun:8888`, and SHALL NOT publish its API port on the host. Jackett SHALL exclude the `flaresolverr` hostname from its environment-configured HTTP proxy. Operator documentation SHALL describe configuring Jackett's indexer proxy separately.
 
 #### Scenario: Jackett connects to FlareSolverr
-- **GIVEN** the Jackett stack is running and Jackett's FlareSolverr API URL is set to `http://flaresolverr:8191`
+- **GIVEN** the Jackett stack is running, Jackett's FlareSolverr API URL is set to `http://flaresolverr:8191`, and its indexer proxy is set to `http://gluetun:8888`
 - **WHEN** Jackett sends a request to the FlareSolverr API
-- **THEN** the request SHALL bypass Jackett's HTTP proxy
-- **AND** FlareSolverr SHALL use the configured Gluetun proxy for browser requests
+- **THEN** the API request SHALL bypass the environment-configured HTTP proxy
+- **AND** Jackett SHALL supply the configured Gluetun proxy for the browser request
 
 #### Scenario: FlareSolverr API remains internal
 - **GIVEN** the Jackett stack is deployed

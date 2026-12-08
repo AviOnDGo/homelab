@@ -34,9 +34,14 @@ docker compose up -d
 ```
 
 In the Jackett dashboard, set **FlareSolverr API URL** to
-`http://flaresolverr:8191` and apply the server settings. The URL is stored in
-Jackett's configuration volume; starting the container alone does not set it.
-Test the affected indexer in Jackett after configuring the URL.
+`http://flaresolverr:8191`. Set the Jackett proxy type to `HTTP`, proxy URL
+to `gluetun`, and proxy port to `8888`, then apply the server settings. Both
+settings are stored in Jackett's configuration volume; starting the containers
+alone does not set them.
+
+Test an affected indexer and check the Jackett and FlareSolverr logs to confirm
+that Jackett can reach the FlareSolverr API and the indexer returns results.
+Verify that both services use the intended VPN exit IP for indexer traffic.
 
 ## Operations
 
@@ -47,13 +52,15 @@ docker compose logs -f flaresolverr
 docker compose down
 ```
 
-Configure Sonarr and Radarr to use `http://jackett:9117`. Jackett's proxy
-environment variables route proxy-aware HTTP(S) requests through
-`http://gluetun:8888`; local requests and the FlareSolverr API bypass the
-proxy. FlareSolverr's `PROXY_URL` directs its browser requests through the same
-Gluetun proxy. These proxy settings are not a network-level VPN kill switch;
-they do not guarantee that all traffic is tunneled. FlareSolverr cannot solve
-every challenge or CAPTCHA.
+Configure Sonarr and Radarr to use `http://jackett:9117`. Jackett's indexer
+client uses the proxy configured in its dashboard; the Compose proxy environment
+variables alone do not configure that client. The `no_proxy` environment
+variable excludes the FlareSolverr API from the environment-configured proxy.
+FlareSolverr's `PROXY_URL` directs its browser requests through Gluetun, although
+a proxy supplied in an individual request overrides that setting. Configure
+Jackett's proxy as above so both use the same exit. These proxy settings are
+not a network-level VPN kill switch; they do not guarantee that all traffic is
+tunneled. FlareSolverr cannot solve every challenge or CAPTCHA.
 
 If an indexer still fails, check both containers' logs, confirm Gluetun is
 available, and verify the FlareSolverr URL and proxy routing. The service uses
