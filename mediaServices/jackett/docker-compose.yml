@@ -10,12 +10,23 @@ services:
       TZ: UTC
       http_proxy: http://gluetun:8888
       https_proxy: http://gluetun:8888
-      no_proxy: localhost,127.0.0.1
+      no_proxy: localhost,127.0.0.1,flaresolverr
     volumes:
       - filedata:/config
       - "${HOME}/.media/.downloads:/downloads"
     # Set the network mode to gluetun only if the service is initiated
     # network_mode: service:gluetun
+    networks:
+      - default
+      - security_network
+    restart: unless-stopped
+
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:v3.5.2
+    container_name: flaresolverr
+    environment:
+      TZ: UTC
+      PROXY_URL: http://gluetun:8888
     networks:
       - default
       - security_network
