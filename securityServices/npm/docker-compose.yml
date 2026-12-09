@@ -43,6 +43,7 @@ networks:
     name: finance_network
   security_network:
     name: security_network
+    enable_ipv6: true
   knowledge_network:
     name: knowledge_network
   container_network:
