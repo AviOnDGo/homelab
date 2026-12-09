@@ -13,13 +13,13 @@ Gluetun SHALL be configured with `VPN_SERVICE_PROVIDER=protonvpn`, `VPN_TYPE=wir
 - **AND** paid-tier selection SHALL NOT be enabled by default
 
 ### REQ-002: Gluetun container has required network capabilities
-Gluetun SHALL declare `cap_add: [NET_ADMIN]` and `/dev/net/tun` device mapping, and SHALL NOT declare persistent volumes. The default configuration SHALL NOT set the `net.ipv6.conf.all.disable_ipv6` sysctl because the current image does not accept that override.
+Gluetun SHALL declare `cap_add: [NET_ADMIN]`, the `/dev/net/tun` device mapping, and `net.ipv6.conf.all.disable_ipv6=0`, and SHALL NOT declare persistent volumes. Its WireGuard IPv6 connectivity SHALL require provider-assigned IPv4 and IPv6 addresses and an IPv6-capable VPN server.
 
 #### Scenario: Required runtime settings are present
 - **GIVEN** `securityServices/gluetun/docker-compose.yml` is inspected
 - **WHEN** capability, devices, sysctls, and volumes are reviewed
 - **THEN** required Linux networking settings SHALL be present
-- **AND** the IPv6 sysctl override SHALL remain disabled
+- **AND** the IPv6 sysctl SHALL be set to `0`
 - **AND** no named persistent volume SHALL be declared
 
 ### REQ-003: Gluetun routing endpoints stay internal to security network
