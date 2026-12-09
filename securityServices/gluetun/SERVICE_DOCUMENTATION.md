@@ -20,29 +20,39 @@ Add these to `securityServices/gluetun/.env` (never commit this file):
 
 ## Enable IPv6
 
-The NPM Compose stack creates `security_network` with IPv6 enabled. Other
-category networks do not need IPv6 for Gluetun's HTTP proxy. ProtonVPN must
-provide an IPv6 address and the selected server must support IPv6; download a
-current WireGuard configuration if needed. Copy both addresses from its
-`Address` field to `WIREGUARD_ADDRESSES` in Gluetun's local `.env`, preserving
-the IPv4 address. Do not share the configuration file or private key.
+The NPM Compose stack creates `security_network` with IPv6 enabled and an
+explicit ULA subnet, including on Docker Engine versions that do not allocate
+IPv6 subnets automatically. Other category networks do not need IPv6 for
+Gluetun's HTTP proxy. ProtonVPN must provide an IPv6 address and the selected
+server must support IPv6; download a current WireGuard configuration if needed.
+Copy both addresses from its `Address` field to `WIREGUARD_ADDRESSES` in
+Gluetun's local `.env`, preserving the IPv4 address. Do not share the
+configuration file or private key.
 
 An existing Docker network cannot be updated in place. Schedule downtime and:
 
-1. List attached containers with `docker network inspect security_network` and
+1. Before removing anything, check that the ULA subnet in
+   `securityServices/npm/docker-compose.yml` does not overlap other Docker
+   networks or host, LAN, or VPN routes. Inspect Docker subnets with
+   `docker network inspect $(docker network ls -q)` and host IPv6 routes with
+   `ip -6 route show table all`. If there is a conflict, choose a different
+   unique ULA `/64` in the NPM Compose file. An existing IPv6-enabled
+   `security_network` also needs recreation if its subnet differs from the
+   configured subnet.
+2. List attached containers with `docker network inspect security_network` and
    note the Compose stacks needed to recreate them. Enabling IPv6 affects all
    containers on the network; review host firewall rules and each service's
    IPv6 exposure and direct egress before proceeding.
-2. Stop and remove the attached containers using their respective Compose
+3. Stop and remove the attached containers using their respective Compose
    stacks, without removing their volumes. For NPM, use
    `docker compose -f securityServices/npm/docker-compose.yml rm -sf npm`
    rather than `down`, so its other networks are not removed.
-3. Remove the now-unused network with `docker network rm security_network`.
+4. Remove the now-unused network with `docker network rm security_network`.
    Start NPM with `docker compose -f securityServices/npm/docker-compose.yml up -d`
    to create the updated network, then recreate Gluetun and the other affected
    stacks. Recreate containers through Compose to restore network aliases and
    their configured connections.
-4. Confirm `docker network inspect --format '{{.EnableIPv6}}' security_network`
+5. Confirm `docker network inspect --format '{{.EnableIPv6}}' security_network`
    prints `true`. Check the Gluetun logs and test IPv6 through its network stack:
 
    ```bash
