@@ -17,8 +17,8 @@ services:
     # HTTP proxy – accessible within security_network only (not exposed on host)
     # ports:
     #   - 8888:8888
-    # sysctls:
-    #   - net.ipv6.conf.all.disable_ipv6=on
+    sysctls:
+      - net.ipv6.conf.all.disable_ipv6=0
 
 networks:
   default:
