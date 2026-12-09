@@ -14,7 +14,7 @@ NPM SHALL proxy inbound HTTP/HTTPS requests to internal homelab services and SHA
 
 ### REQ-002: NPM is the Docker network creator across categories
 NPM SHALL declare all required category networks in `securityServices/npm/docker-compose.yml` without `external: true`, and other services SHALL consume those networks as external.
-NPM SHALL enable IPv6 on `security_network`.
+NPM SHALL enable IPv6 on `security_network` and declare an explicit IPv6 ULA subnet while retaining automatic IPv4 subnet allocation.
 
 #### Scenario: NPM owns category network definitions
 - **GIVEN** the NPM compose file is inspected
@@ -22,6 +22,7 @@ NPM SHALL enable IPv6 on `security_network`.
 - **THEN** proxied category networks SHALL be declared by NPM
 - **AND** those entries SHALL not be marked external
 - **AND** `security_network` SHALL enable IPv6
+- **AND** `security_network` SHALL specify an IPv6 ULA subnet without fixing the IPv4 subnet
 
 ### REQ-003: NPM volume and admin port mappings are standardized
 NPM SHALL use external named volume `npm_filedata` mounted at both `/data` and `/etc/letsencrypt`, and SHALL expose host ports 80, 443, and 9003.
