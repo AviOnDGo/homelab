@@ -11,10 +11,72 @@ Add these to `securityServices/gluetun/.env` (never commit this file):
 | Variable | Description | Where to get it |
 |---|---|---|
 | `WIREGUARD_PRIVATE_KEY` | Your WireGuard private key | ProtonVPN dashboard → Downloads → WireGuard configuration → export `.conf` → `PrivateKey` field |
-| `WIREGUARD_ADDRESSES` | WireGuard interface address | Same `.conf` file → `Address` field (e.g., `10.2.0.2/32`) |
+| `WIREGUARD_ADDRESSES` | Comma-separated IPv4 and IPv6 WireGuard interface addresses | Same `.conf` file → `Address` field |
 | `SERVER_COUNTRIES` | Comma-separated free-tier country names | ProtonVPN free servers are available in `Japan`, `Netherlands`, `USA` |
 
 > **Note**: `FREE_ONLY=on` is set in `docker-compose.yml` to ensure only ProtonVPN free-tier servers are selected.
+
+---
+
+## Enable IPv6
+
+The NPM Compose stack creates `security_network` with IPv6 enabled. Other
+category networks do not need IPv6 for Gluetun's HTTP proxy. ProtonVPN must
+provide an IPv6 address and the selected server must support IPv6; download a
+current WireGuard configuration if needed. Copy both addresses from its
+`Address` field to `WIREGUARD_ADDRESSES` in Gluetun's local `.env`, preserving
+the IPv4 address. Do not share the configuration file or private key.
+
+An existing Docker network cannot be updated in place. Schedule downtime and:
+
+1. List attached containers with `docker network inspect security_network` and
+   note the Compose stacks needed to recreate them. Enabling IPv6 affects all
+   containers on the network; review host firewall rules and each service's
+   IPv6 exposure and direct egress before proceeding.
+2. Stop and remove the attached containers using their respective Compose
+   stacks, without removing their volumes. For NPM, use
+   `docker compose -f securityServices/npm/docker-compose.yml rm -sf npm`
+   rather than `down`, so its other networks are not removed.
+3. Remove the now-unused network with `docker network rm security_network`.
+   Start NPM with `docker compose -f securityServices/npm/docker-compose.yml up -d`
+   to create the updated network, then recreate Gluetun and the other affected
+   stacks. Recreate containers through Compose to restore network aliases and
+   their configured connections.
+4. Confirm `docker network inspect --format '{{.EnableIPv6}}' security_network`
+   prints `true`. Check the Gluetun logs and test IPv6 through its network stack:
+
+   ```bash
+   docker run --rm --network container:gluetun curlimages/curl:latest -6 -fsS https://api64.ipify.org
+   ```
+
+   Confirm the returned IPv6 address belongs to ProtonVPN, not your ISP. If
+   the test fails or reveals your ISP address, do not rely on IPv6 until the
+   tunnel and firewall have been investigated. Test the affected indexer
+   separately: an HTTP proxy 503 does not necessarily indicate an IPv6 problem.
+
+See the [Gluetun IPv6 setup guide](https://github.com/qdm12/gluetun-wiki/blob/main/setup/advanced/ipv6.md)
+and [ProtonVPN's WireGuard guide](https://protonvpn.com/support/wireguard-linux).
+
+---
+
+## Troubleshoot Sonarr Indexer Proxy Errors
+
+A proxy CONNECT 503 can have causes other than IPv6. Check the VPN and proxy
+independently of the indexer:
+
+```bash
+docker exec sonarr curl --fail --silent --show-error --output /dev/null \
+  --noproxy '' --proxy http://gluetun:8888 https://ipv6.icanhazip.com/
+docker exec sonarr curl --silent --show-error --output /dev/null \
+  --write-out 'Jackett HTTP status: %{http_code}\n' --noproxy '*' http://jackett:9117/
+```
+
+The first request tests an IPv6-only destination through the proxy; the second
+tests Jackett directly and can return a redirect. If these succeed but the
+indexer still fails, check the indexer URL configured in Sonarr and the
+corresponding Jackett and Gluetun logs. Avoid sharing API keys or full indexer
+URLs. Do not bypass the VPN proxy for external indexers as a troubleshooting
+shortcut.
 
 ---
 
