@@ -15,6 +15,26 @@ This guide describes how to restore Radicale CalDAV/CardDAV data from a GPG-encr
 
 ## Restore Steps
 
+The primary recovery path downloads and restores the latest matching local
+Dropbox archive. It validates the archive before changing the volume and asks
+for confirmation before replacing existing data:
+
+```bash
+cd knowledgeServices/radicale
+./restore.sh
+```
+
+Set `DROPBOX_PATH=/Apps/radicale` to use production backups. The GCP workflow
+uses that path automatically; a manual workflow run skips an existing volume
+unless `force` is selected. Every successful GCP VM apply followed by NPM
+restore forces Radicale to the latest production backup, even on a no-op apply.
+Back up current data and verify the archive before applying. If restoration
+fails after data changes begin, the script leaves a running filedata backup
+scheduler stopped; the GCP deployment pipeline can subsequently restart it
+even after a restore failure, so check the workflow and recover promptly.
+
+The following steps are the manual fallback for a local backup file.
+
 ### 1. Stop Radicale Stack
 
 Navigate to the Radicale service directory and stop the container stack:
@@ -86,9 +106,10 @@ Confirm successful restoration:
    ```
 3. **CalDAV Capability Response**:
    ```bash
-   curl -i -X OPTIONS http://localhost:5232/
+   curl -i -X OPTIONS "https://<your-radicale-domain>/"
    ```
-   *Expected*: HTTP 200 OK with `DAV: 1, 2, 3, calendar-access, addressbook` headers.
+   Replace the placeholder with the configured proxy hostname and test
+   authenticated CalDAV/CardDAV access.
 
 ---
 
