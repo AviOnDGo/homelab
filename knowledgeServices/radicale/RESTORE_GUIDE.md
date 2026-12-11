@@ -7,8 +7,13 @@ This guide describes how to restore Radicale CalDAV/CardDAV data from a GPG-encr
 ## Prerequisites
 
 - Docker and Docker Compose installed and running.
+- `rclone`, GPG, `zstd`, and `tar` installed on the host for `./restore.sh`.
+- An rclone Dropbox remote named `dropbox`, configured for the user running
+  the script. Run `rclone config` to create the remote and authorize Dropbox,
+  then verify access with `rclone lsd dropbox:`.
 - GPG passphrase used during backup (stored in `/run/secrets/gpg-passphrase` or Vaultwarden).
-- Access to the target backup file (`radicale_<timestamp>.tar.zst.gpg`).
+- Access to a matching Dropbox backup (`radicale_<timestamp>.tar.zst.gpg`);
+  the manual fallback requires a local copy.
 - Network `knowledge_network` created (`docker network create knowledge_network`).
 
 ---
@@ -106,10 +111,11 @@ Confirm successful restoration:
    ```
 3. **CalDAV Capability Response**:
    ```bash
-   curl -i -X OPTIONS "https://<your-radicale-domain>/"
+   docker exec radicale python3 -c 'import http.client; c = http.client.HTTPConnection("127.0.0.1", 5232); c.request("OPTIONS", "/"); r = c.getresponse(); print(r.status, r.reason); print("\n".join(f"{k}: {v}" for k, v in r.getheaders()))'
    ```
-   Replace the placeholder with the configured proxy hostname and test
-   authenticated CalDAV/CardDAV access.
+   Check the HTTP response and DAV headers. Authentication may be required.
+   Separately test authenticated CalDAV/CardDAV access through the configured
+   proxy.
 
 ---
 
