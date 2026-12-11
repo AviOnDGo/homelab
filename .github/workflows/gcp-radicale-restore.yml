@@ -1,12 +1,6 @@
 name: "GCP Restore: Radicale"
 
 on:
-  # Temporary: remove after validating this feature branch.
-  push:
-    branches:
-      - feat/gcp-radicale-deploy
-    paths:
-      - ".github/workflows/gcp-radicale-restore.yml"
   workflow_call:
     inputs:
       force:
