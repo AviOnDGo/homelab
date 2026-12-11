@@ -127,6 +127,16 @@ Confirm successful restoration:
    Check the HTTP response and DAV headers. Authentication may be required.
    Separately test authenticated CalDAV/CardDAV access through the configured
    proxy.
+4. **Resume the backup scheduler if needed**: After a successful retry and
+   verification of the restored data, restart `filedata-backup` on the same
+   host if a previous failed restore left it stopped and it should be running:
+   ```bash
+   docker start filedata-backup
+   docker inspect -f '{{.State.Running}}' filedata-backup
+   ```
+   Confirm the second command prints `true`. A retry does not automatically
+   restart a scheduler that was already stopped when the retry began. Do not
+   start it while restored data is incomplete or if it was intentionally stopped.
 
 ---
 
