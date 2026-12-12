@@ -17,6 +17,7 @@ The config volume is separate from media and downloads. Legacy config-directory 
 ## First Deployment
 
 Create the external config volume before starting the stack. The external `media_network` and `security_network` networks, the shared media directories, and Gluetun's internal HTTP proxy must already be available.
+Sonarr runs as UID and GID `1000`; ensure this identity can write to the TV and download directories.
 
 ```bash
 cd mediaServices/sonarr
@@ -46,6 +47,14 @@ docker compose logs -f sonarr
 ```
 
 Open Sonarr at `http://<host>:8989` or configure Nginx Proxy Manager to forward its hostname to `sonarr:8989` on `media_network`. Outbound HTTP(S) requests use `http://gluetun:8888`; requests to `localhost` and `127.0.0.1` bypass the proxy. Set the TV root folder to `/tv` and the download path to `/downloads`.
+
+If `/tv` is not writable by `abc`, check the directory permissions and confirm the running container has been recreated after changes to `PUID` or `PGID`:
+
+```bash
+docker exec sonarr id abc
+docker exec sonarr ls -ldn /tv /downloads
+docker exec --user abc sonarr sh -c 'test -w /tv && test -x /tv && test -w /downloads && test -x /downloads'
+```
 
 ## Backup Coverage
 

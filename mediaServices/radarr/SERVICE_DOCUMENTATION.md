@@ -17,6 +17,7 @@ The config volume is separate from media and downloads. Legacy config-directory 
 ## First Deployment
 
 Create the external config volume before starting the stack. The external `media_network` and `security_network` networks, the shared media directories, and Gluetun's internal HTTP proxy must already be available.
+Radarr runs as UID and GID `1000`; ensure this identity can write to the movie and download directories.
 
 ```bash
 cd mediaServices/radarr

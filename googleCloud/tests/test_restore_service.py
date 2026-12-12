@@ -88,6 +88,7 @@ echo "disabled inactive" > "$TEST_RESOLVER_STATE"
             (
                 ("npm", ROOT / "securityServices" / "npm"),
                 ("freshrss", ROOT / "knowledgeServices" / "freshrss"),
+                ("radicale", ROOT / "knowledgeServices" / "radicale"),
                 ("vaultwarden", ROOT / "securityServices" / "vaultwarden"),
             ),
             (("false", "--if-missing"), ("true", "--force")),
@@ -287,7 +288,7 @@ esac""",
         self.assertIn("      force: true\n", job)
 
     def test_restore_jobs_share_a_queued_concurrency_group(self) -> None:
-        for service in ("npm", "freshrss", "vaultwarden", "firefly", "pihole", "watchtower"):
+        for service in ("npm", "freshrss", "radicale", "vaultwarden", "firefly", "pihole", "watchtower"):
             with self.subTest(service=service):
                 workflow = (
                     ROOT / ".github" / "workflows" / f"gcp-{service}-restore.yml"
@@ -299,6 +300,88 @@ esac""",
                     "      queue: max\n",
                     job,
                 )
+
+    def test_radicale_restore_validates_before_replacing_data(self) -> None:
+        archive_path = self.work / "radicale.tar"
+        self.env.update(SERVICE="radicale", ARCHIVE=str(archive_path), TMPDIR=str(self.work))
+        for name, body in {
+            "gcloud": 'for arg in "$@"; do command="$arg"; done\nexec bash -c "$command"',
+            "sudo": 'exec "$@"',
+            "docker": """
+echo "$COMPOSE_PROJECT_NAME $*" >> "$ARGUMENTS"
+case "$1" in
+  info|stop|start|rm|compose) ;;
+  volume) [[ "$2" != inspect ]] || [[ "$VOLUME_EXISTS" == 1 ]] ;;
+  ps) [[ "$*" != *" -a "* || "$VOLUME_EXISTS" == 1 ]] && echo radicale; true ;;
+  inspect) echo true ;;
+  run)
+    if [[ "$*" == *" -i "* ]]; then
+      cat >/dev/null
+      [[ "${FAIL_EXTRACT:-0}" != 1 ]]
+    fi ;;
+  *) exit 1 ;;
+esac
+""",
+            "rclone": """
+echo "$*" >> "$ARGUMENTS"
+case "$1" in
+  lsd) ;;
+  lsf) printf '%s\\n' unrelated.txt radicale_2025-01-01_00-00-00.tar.zst.gpg ;;
+  copy) printf encrypted > "$3/${2##*/}" ;;
+  *) exit 1 ;;
+esac
+""",
+            "gpg": 'cat "$ARCHIVE"',
+            "zstd": "cat",
+            "jq": 'echo "{}"',
+            "sleep": "exit 0",
+        }.items():
+            path = self.work / name
+            path.write_text(f"#!/bin/bash\nset -eu\n{body}\n", encoding="utf-8")
+            path.chmod(0o755)
+        for case in ("skip", "invalid", "extract-failure", "success", "missing"):
+            with self.subTest(case=case):
+                with tarfile.open(archive_path, "w") as archive:
+                    if case != "invalid":
+                        data = b"calendar data"
+                        member = tarfile.TarInfo("collections/calendar.ics")
+                        member.size = len(data)
+                        archive.addfile(member, io.BytesIO(data))
+                self.arguments.unlink(missing_ok=True)
+                self.env.update(
+                    FORCE="false" if case in ("skip", "missing") else "true",
+                    VOLUME_EXISTS="0" if case == "missing" else "1",
+                    FAIL_EXTRACT="1" if case == "extract-failure" else "0",
+                )
+                result = self.invoke()
+                calls = self.arguments.read_text(encoding="utf-8")
+                self.assertEqual(
+                    result.returncode == 0, case in ("skip", "success", "missing"), result.stderr
+                )
+                if case == "skip":
+                    self.assertIn("skipping automatic restore", result.stdout)
+                    self.assertNotIn("lsf", calls)
+                else:
+                    self.assertIn("lsf dropbox:/Apps/radicale --files-only", calls)
+                    self.assertIn("radicale_2025-01-01_00-00-00.tar.zst.gpg", calls)
+                    self.assertEqual(" stop filedata-backup" in calls, case != "invalid")
+                    self.assertEqual(" start filedata-backup" in calls, case in ("success", "missing"))
+                    self.assertEqual("radicale_filedata:/restore" in calls, case != "invalid")
+                    if case == "extract-failure":
+                        self.assertIn("filedata-backup remains stopped", result.stderr)
+                self.assertFalse(list(self.work.glob("radicale-restore.*")))
+
+    def test_radicale_workflow_is_grouped_and_forces_restore(self) -> None:
+        workflow = (ROOT / ".github/workflows/gcp-radicale-restore.yml").read_text()
+        self.assertIn("  workflow_dispatch:\n", workflow)
+        self.assertIn("          SERVICE: radicale\n", workflow)
+        self.assertIn("        run: ./googleCloud/restore-service.sh\n", workflow)
+        group = (ROOT / ".github/workflows/gcp-service-restores.yml").read_text()
+        job = group.split("\n  restore-radicale:\n", 1)[1].split("\n  restore-", 1)[0]
+        self.assertIn("    uses: ./.github/workflows/gcp-radicale-restore.yml\n", job)
+        self.assertIn("      force: true\n", job)
+        for name in ("DROPBOX_AUTH_TOKEN", "DROPBOX_REFRESH_TOKEN", "GPG_PASSPHRASE"):
+            self.assertIn(f"      {name}: ${{{{ secrets.{name} }}}}\n", job)
 
     def test_firefly_credentials_are_required_and_transported_over_stdin(self) -> None:
         self.env.update(
