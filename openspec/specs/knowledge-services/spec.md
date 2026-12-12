@@ -130,9 +130,9 @@ The knowledge services stack SHALL provide a self-hosted CalDAV and CardDAV cale
 #### Scenario: Radicale volume registered with backup services
 - **GIVEN** Radicale holds persistent state in `radicale_filedata`
 - **WHEN** `backupServices/filedata/backup-volumes.conf` is inspected
-- **THEN** `radicale_filedata` SHALL be selected for `default` and `local`
+- **THEN** `radicale_filedata` SHALL be selected for `default`, `local`, and `prod`
 - **AND** its generated mount SHALL be `/backup-sources/radicale:ro`
-- **AND** a dedicated `${RADICALE_CRON_SCHEDULE}` cron job SHALL execute automated backups
+- **AND** a dedicated cron job SHALL execute automated backups using the registry schedule
 
 ### REQ-028: Paperless Credentials via env_file
 The Paperless webserver and database SHALL load credentials and sensitive configuration

@@ -35,6 +35,16 @@ jobs:
       DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
       GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
 
+  restore-radicale:
+    name: Restore Radicale
+    uses: ./.github/workflows/gcp-radicale-restore.yml
+    with:
+      force: true
+    secrets:
+      DROPBOX_AUTH_TOKEN: ${{ secrets.DROPBOX_AUTH_TOKEN }}
+      DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
+      GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+
   restore-vaultwarden:
     name: Restore Vaultwarden
     uses: ./.github/workflows/gcp-vaultwarden-restore.yml
