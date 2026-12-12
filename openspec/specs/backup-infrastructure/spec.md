@@ -208,12 +208,12 @@ The Immich file-lane restore workflow SHALL use the existing `filedata-backup` c
 
 ### REQ-020: Prod Backup Profile — Scoped Volume Set
 When started with the `prod` host profile, the filedata startup script SHALL select
-only the four prod-profile source volumes from `backup-volumes.conf`.
+only the five prod-profile source volumes from `backup-volumes.conf`.
 
 #### Scenario: Prod backup volumes are exactly the active service set
 - **GIVEN** the Prod filedata backup profile is selected
 - **WHEN** `backup-volumes.conf` and the generated Prod Compose model are inspected
-- **THEN** the source selection SHALL contain `freshrss_filedata`,
+- **THEN** the source selection SHALL contain `freshrss_filedata`, `radicale_filedata`,
   `npm_filedata`, `pihole_filedata`, and `vaultwarden_filedata`
 - **AND** volumes for openwebui and immich SHALL NOT be
   present
@@ -221,7 +221,7 @@ only the four prod-profile source volumes from `backup-volumes.conf`.
 #### Scenario: Prod backup jobs are scoped to active services
 - **GIVEN** the relevant backup configuration and deployment state are available for inspection
 - **WHEN** the generated remote filedata backup configuration is inspected
-- **THEN** cron jobs SHALL exist for pihole, npm, vaultwarden, and freshrss
+- **THEN** cron jobs SHALL exist for pihole, npm, vaultwarden, freshrss, and radicale
 - **AND** jobs for openwebui and immich SHALL NOT be present
 
 #### Scenario: freshrss_filedata volume is backed up on Prod

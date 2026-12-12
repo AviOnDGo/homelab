@@ -192,11 +192,11 @@ cd /path/to/homelab
 ./scripts/host/bootstrap.sh
 ```
 
-Run bootstrap as your normal sudo-capable user on Ubuntu with systemd. It
-installs Docker with the Compose plugin, starts SSH, and installs Tailscale.
-It does not upgrade the whole system, disable Wi-Fi, or reboot. Log out and
-back in if the script adds your user to the `docker` group. Docker group
-membership grants root-equivalent access.
+Run bootstrap as your normal sudo-capable user on Ubuntu or Ubuntu-based Linux
+Mint with systemd. It installs Docker with the Compose plugin, starts SSH, and
+installs Tailscale. It does not upgrade the whole system, disable Wi-Fi, or
+reboot. Log out and back in if the script adds your user to the `docker` group.
+Docker group membership grants root-equivalent access.
 
 After bootstrap, and after starting a new login session if needed, verify Docker
 access and SSH before starting container services:

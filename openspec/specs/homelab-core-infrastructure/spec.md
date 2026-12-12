@@ -151,7 +151,7 @@ entry point SHALL resolve its helpers independently of the caller's working
 directory and SHALL NOT start Compose stacks.
 
 #### Scenario: An operator provisions the host from another directory
-- **GIVEN** a sudo-capable non-root user on Ubuntu with systemd
+- **GIVEN** a sudo-capable non-root user on Ubuntu or Ubuntu-based Linux Mint with systemd
 - **WHEN** the operator invokes `scripts/host/bootstrap.sh` by absolute path
 - **THEN** bootstrap SHALL locate its helpers and install or verify Docker with Compose v2 before using the `docker` group
 - **AND** bootstrap SHALL NOT upgrade or autoremove unrelated packages, disable Wi-Fi, enroll Tailscale, or reboot the host

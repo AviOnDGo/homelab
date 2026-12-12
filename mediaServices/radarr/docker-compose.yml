@@ -5,6 +5,8 @@ services:
     # ports:
     #   - "7878:7878"
     environment:
+      PUID: 1000
+      PGID: 1000
       http_proxy: http://gluetun:8888
       https_proxy: http://gluetun:8888
       no_proxy: localhost,127.0.0.1

@@ -16,12 +16,11 @@ Radicale is a lightweight, privacy-focused CalDAV and CardDAV calendar and conta
 
 ## Volumes & Data
 
-All persistent collections and user data are stored in a named external Docker volume, with configuration mounted from host `/etc/radicale`.
+All persistent collections, credentials, and runtime configuration are stored in a named external Docker volume.
 
 | Volume / Mount | Purpose | Container Path |
 |---|---|---|
-| `/etc/radicale` | Configuration files (e.g., config, rights) | `/etc/radicale` |
-| `radicale_filedata` | Calendar collections (.ics), contacts (.vcf), and htpasswd credentials | `/var/lib/radicale` |
+| `radicale_filedata` | Calendar collections, contacts, credentials, and configuration | `/var/lib/radicale` |
 
 Create the volume before first start:
 
@@ -49,8 +48,9 @@ Default environment variables are defined in `docker-compose.yml`:
 | Variable | Description | Value |
 |---|---|---|
 | `TZ` | Container Timezone | `UTC` |
+| `RADICALE_CONFIG` | Runtime configuration file | `/var/lib/radicale/.config` |
 
-Radicale runtime configuration can be customized by placing a custom `config` file inside `/etc/radicale/config`.
+Radicale runtime configuration can be customized in `/var/lib/radicale/.config`.
 
 ### Authentication Setup (htpasswd / bcrypt)
 
@@ -110,3 +110,10 @@ Radicale is registered in `backupServices/filedata` under the `archive` backup m
 - **Backup Schedule**: Configured in `backup-volumes.conf` (default: `0 3 * * *`)
 - **Retention Period**: Configured in `backup-volumes.conf` (default: `7` days)
 - **Encryption**: GPG AES256 symmetric encryption
+- **Host profiles**: `default`, `local`, and `prod`; production archives use
+  `dropbox:/Apps/radicale`.
+
+The [GCP restore workflow](../../.github/workflows/gcp-radicale-restore.yml)
+restores the latest production archive after every successful VM apply and NPM
+restore, replacing existing data. See the [restore guide](RESTORE_GUIDE.md)
+before deployment.
