@@ -64,7 +64,7 @@ case "$1" in
       fi
     elif [[ "$2" == ls ]]; then
       [[ "${FAIL_VOLUME_LIST:-0}" != 1 ]] || exit 1
-      for volume in freshrss_filedata npm_filedata pihole_filedata vaultwarden_filedata; do
+      for volume in freshrss_filedata radicale_filedata npm_filedata pihole_filedata vaultwarden_filedata; do
         if [[ ",${MISSING_VOLUMES:-}," != *",$volume,"* ]]; then
           printf '%s\\n' "$volume"
         fi
@@ -190,7 +190,7 @@ esac
         self.env["EXISTING_CONTAINER"] = "1"
         for variables in (
             {"MISSING_VOLUMES": (
-                "freshrss_filedata,npm_filedata,pihole_filedata,vaultwarden_filedata"
+                "freshrss_filedata,radicale_filedata,npm_filedata,pihole_filedata,vaultwarden_filedata"
             )},
             {"FAIL_VOLUME_LIST": "1"},
         ):

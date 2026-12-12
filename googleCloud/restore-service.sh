@@ -11,6 +11,7 @@ case "$SERVICE" in
   npm) service_dir=securityServices/npm ;;
   pihole) service_dir=securityServices/pihole ;;
   freshrss) service_dir=knowledgeServices/freshrss ;;
+  radicale) service_dir=knowledgeServices/radicale ;;
   vaultwarden) service_dir=securityServices/vaultwarden ;;
   firefly) service_dir=financialServices/firefly ;;
   watchtower) service_dir=securityServices/watchtower ;;
@@ -139,5 +140,8 @@ fi
       "{access_token:env.token,token_type:\"bearer\",refresh_token:env.refresh,expiry:\"1970-01-01T00:00:00Z\"}")"
     unset token refresh
     export COMPOSE_PROJECT_NAME="$2"
+    if [[ "$2" == radicale ]]; then
+      export DROPBOX_PATH=/Apps/radicale
+    fi
     bash "$workdir/restore.sh" "$1"
   '"'"' _ '"$mode"' '"$SERVICE"
