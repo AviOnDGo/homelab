@@ -127,10 +127,11 @@ The knowledge services stack SHALL provide a self-hosted CalDAV and CardDAV cale
 - **THEN** port 5232 SHALL NOT be directly mapped to host network interfaces
 - **AND** all external access SHALL be routed through Nginx Proxy Manager over `knowledge_network`
 
-#### Scenario: Radicale volume registered with backup services
+#### Scenario: Radicale volume registered with deployed backup profiles
 - **GIVEN** Radicale holds persistent state in `radicale_filedata`
 - **WHEN** `backupServices/filedata/backup-volumes.conf` is inspected
-- **THEN** `radicale_filedata` SHALL be selected for `default`, `local`, and `prod`
+- **THEN** `radicale_filedata` SHALL be selected for `default` and `prod`
+- **AND** it SHALL NOT be selected for `local`, where Radicale is not deployed
 - **AND** its generated mount SHALL be `/backup-sources/radicale:ro`
 - **AND** a dedicated cron job SHALL execute automated backups using the registry schedule
 

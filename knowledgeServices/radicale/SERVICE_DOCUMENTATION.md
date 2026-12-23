@@ -110,7 +110,7 @@ Radicale is registered in `backupServices/filedata` under the `archive` backup m
 - **Backup Schedule**: Configured in `backup-volumes.conf` (default: `0 3 * * *`)
 - **Retention Period**: Configured in `backup-volumes.conf` (default: `7` days)
 - **Encryption**: GPG AES256 symmetric encryption
-- **Host profiles**: `default`, `local`, and `prod`; production archives use
+- **Host profiles**: `default` and `prod`; production archives use
   `dropbox:/Apps/radicale`.
 
 The [GCP restore workflow](../../.github/workflows/gcp-radicale-restore.yml)

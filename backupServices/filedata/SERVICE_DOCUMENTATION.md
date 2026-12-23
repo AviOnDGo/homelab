@@ -195,15 +195,16 @@ The host profiles select these volumes:
 |---------|-------|
 | Default | Every registered volume |
 | Prod | `freshrss`, `npm`, `pihole`, `vaultwarden` |
-| Local | `hermes`, `n8n`, `omniroute`, `openwebui`, `romm`, `paperless`, `radicale`, `immich`, `npm` |
+| Local | `hermes`, `n8n`, `omniroute`, `openwebui`, `romm`, `paperless`, `immich`, `jellyfin`, `npm` |
 
 OmniRoute's `omniroute_filedata` volume contains provider credentials and is
 included in the default and Local profiles. Its archive backups use GPG
 encryption; the GPG passphrase and `.env` credentials remain outside the
 tracked environment examples.
 
-Jellyfin configuration backups are enabled only in the default profile.
-Local and Prod do not select its volume or schedule its backup job.
+Jellyfin configuration backups are enabled in the default and Local profiles.
+The Local profile backs up `jellyfin_filedata` when that volume exists. Prod does
+not select its volume or schedule its backup job.
 
 ### Compose And Crontab Ordering
 
