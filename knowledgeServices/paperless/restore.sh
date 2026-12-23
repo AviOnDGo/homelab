@@ -119,6 +119,40 @@ wait_for_pg_ready() {
   return 1
 }
 
+wait_for_paperless() {
+  local status
+  local i
+
+  for ((i = 1; i <= 300; i++)); do
+    if ! status="$(docker inspect --format '{{.State.Health.Status}}' paperless)"; then
+      error "Could not check Paperless health."
+      return 1
+    fi
+    if [[ "${status}" == healthy ]]; then
+      return 0
+    fi
+    sleep 1
+  done
+
+  error "Paperless did not become healthy within 300 seconds (status: ${status})."
+  return 1
+}
+
+verify_thumbnails() {
+  docker exec paperless /command/with-contenv python3 \
+    /usr/src/paperless/src/manage.py shell -c '
+from documents.models import Document
+
+missing = []
+for document in Document.objects.all().iterator():
+    path = document.thumbnail_path
+    if not path.is_file() or path.stat().st_size == 0:
+        missing.append(str(document.pk))
+if missing:
+    raise SystemExit("Missing or empty thumbnails for document IDs: " + ", ".join(missing))
+'
+}
+
 ensure_restore_database() {
   local exists
 
@@ -503,6 +537,24 @@ info "Starting full Paperless stack..."
 if ! docker compose -f "${COMPOSE_FILE}" up -d; then
   error "Paperless stack failed to start."
   docker compose -f "${COMPOSE_FILE}" down
+  exit 1
+fi
+
+info "Waiting for Paperless to become healthy..."
+if ! wait_for_paperless; then
+  error "Check logs: docker logs paperless"
+  exit 1
+fi
+
+info "Regenerating document thumbnails..."
+if ! docker exec paperless document_thumbnails; then
+  error "Document thumbnail regeneration failed."
+  exit 1
+fi
+
+info "Verifying document thumbnails..."
+if ! verify_thumbnails; then
+  error "Document thumbnail verification failed."
   exit 1
 fi
 RESTORE_COMPLETE=true
