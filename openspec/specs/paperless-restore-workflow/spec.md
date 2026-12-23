@@ -7,7 +7,9 @@ mirror and PostgreSQL state from backup.
 ### REQ-010: Restore regenerates document thumbnails
 After starting the Paperless stack, the restore script SHALL wait for the application to be
 healthy, regenerate document thumbnails, and verify that each document has a nonempty thumbnail
-before marking recovery complete. Failure SHALL be reported without resuming backups.
+before marking recovery complete. It SHALL treat per-document failure messages from thumbnail
+regeneration as a failure even when the command exits successfully. Failure SHALL be reported
+without resuming backups.
 
 #### Scenario: Thumbnail recovery succeeds
 - **GIVEN** the Paperless database and filedata have been restored
@@ -16,7 +18,8 @@ before marking recovery complete. Failure SHALL be reported without resuming bac
 - **AND** it SHALL verify each document has a nonempty thumbnail before resuming backups
 
 #### Scenario: Thumbnail recovery fails
-- **GIVEN** Paperless does not become healthy, thumbnail regeneration fails, or a thumbnail is missing or empty
+- **GIVEN** Paperless does not become healthy, thumbnail regeneration exits unsuccessfully or
+  reports a per-document failure, or a thumbnail is missing or empty
 - **WHEN** the restore checks thumbnail recovery
 - **THEN** it SHALL exit with an error without marking recovery complete
 - **AND** it SHALL NOT restart `filedata-backup`

@@ -121,17 +121,33 @@ wait_for_pg_ready() {
 
 wait_for_paperless() {
   local status
-  local i
+  local deadline=$((SECONDS + 300))
+  local remaining
 
-  for ((i = 1; i <= 300; i++)); do
-    if ! status="$(docker inspect --format '{{.State.Health.Status}}' paperless)"; then
+  while true; do
+    remaining=$((deadline - SECONDS))
+    if ((remaining <= 0)); then
+      break
+    fi
+    if ! status="$(timeout "${remaining}s" docker inspect \
+      --format '{{.State.Health.Status}}' paperless)"; then
+      if ((SECONDS >= deadline)); then
+        break
+      fi
       error "Could not check Paperless health."
       return 1
     fi
     if [[ "${status}" == healthy ]]; then
       return 0
     fi
-    sleep 1
+    if [[ "${status}" == unhealthy ]]; then
+      error "Paperless container is unhealthy."
+      return 1
+    fi
+    remaining=$((deadline - SECONDS))
+    if ((remaining > 0)); then
+      sleep 1
+    fi
   done
 
   error "Paperless did not become healthy within 300 seconds (status: ${status})."
@@ -401,7 +417,7 @@ if [[ "${RCLONE_SOURCE}" == env ]]; then
   REQUIRED_COMMANDS+=(rclone)
 fi
 if [[ "${CHECK_ONLY}" == false ]]; then
-  REQUIRED_COMMANDS+=(gpg zstd)
+  REQUIRED_COMMANDS+=(gpg zstd timeout tee grep)
 fi
 for cmd in "${REQUIRED_COMMANDS[@]}"; do
   if ! command -v "${cmd}" >/dev/null 2>&1; then
@@ -547,8 +563,13 @@ if ! wait_for_paperless; then
 fi
 
 info "Regenerating document thumbnails..."
-if ! docker exec paperless document_thumbnails; then
+THUMBNAIL_LOG="${TMP_DIR}/document-thumbnails.log"
+if ! docker exec paperless document_thumbnails 2>&1 | tee "${THUMBNAIL_LOG}"; then
   error "Document thumbnail regeneration failed."
+  exit 1
+fi
+if grep -Eq 'Failed document [0-9]+:' "${THUMBNAIL_LOG}"; then
+  error "Paperless reported document thumbnail regeneration failures."
   exit 1
 fi
 

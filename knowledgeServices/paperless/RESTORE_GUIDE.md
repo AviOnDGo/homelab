@@ -129,7 +129,8 @@ The scripted order is:
    database if absent, restore the dump with SQL errors treated as fatal, and verify a SQL
    connection to the restored database
 7. Start the remaining Paperless services and wait up to five minutes for Paperless to be healthy
-8. Regenerate document thumbnails and verify that each document has a nonempty thumbnail
+8. Regenerate document thumbnails, fail if the command reports per-document errors, and verify
+   that each document has a nonempty thumbnail
 9. Start `filedata-backup` if it is stopped, including when it was stopped before recovery.
    Leave an already-running container untouched and report startup failures with a nonzero exit.
 
@@ -205,7 +206,8 @@ unset PASSPHRASE
   Paperless logs, and check that their original files are present. After correcting the cause,
   run `docker exec paperless document_thumbnails` and
   `docker exec paperless document_sanity_checker`, then verify recovery before restarting
-  `filedata-backup`. Regenerating thumbnails for a large library can take time.
+  `filedata-backup`. The restore treats `Failed document <id>:` output as a failure even if the
+  command exits successfully. Regenerating thumbnails for a large library can take time.
 - **Paperless shows broken entries**: the database dump can be older than the file mirror. Recover
   the matching file state from an older Dropbox archive if one is still available, or re-consume
   the affected documents.
