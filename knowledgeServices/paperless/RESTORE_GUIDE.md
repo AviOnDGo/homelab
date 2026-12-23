@@ -128,7 +128,8 @@ The scripted order is:
 6. Wait for TCP readiness and a local SQL connection to the `postgres` maintenance database, create the target
    database if absent, restore the dump with SQL errors treated as fatal, and verify a SQL
    connection to the restored database
-7. Start the remaining Paperless services and wait up to five minutes for Paperless to be healthy
+7. Start the remaining Paperless services and poll until Paperless is healthy, allowing up to
+   five minutes by default. Intermediate `unhealthy` reports do not stop the wait.
 8. Regenerate document thumbnails, fail if the command reports per-document errors, and verify
    that each document has a nonempty thumbnail
 9. Start `filedata-backup` if it is stopped, including when it was stopped before recovery.
@@ -139,6 +140,9 @@ The script refuses to remove unrelated containers using the restore volumes. If 
 mirror. After resolving the failure and verifying recovery, restart it with
 `docker start filedata-backup`. A successful restore starts an existing stopped backup container
 regardless of its original state; failed or cancelled restores do not start it.
+
+Set `PAPERLESS_HEALTH_TIMEOUT_SECONDS` to a positive integer to change the health-wait deadline;
+the default is 300 seconds.
 
 The following operational volumes are recreated by Docker Compose and are not restored from backup:
 

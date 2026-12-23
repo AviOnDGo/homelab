@@ -19,6 +19,7 @@ GDRIVE_CRYPT_REMOTE="${GDRIVE_CRYPT_REMOTE:-gdrive-crypt}"
 GDRIVE_CRYPT_PATH="${GDRIVE_CRYPT_PATH:-paperless}"
 BACKUP_ENV_FILE="${BACKUP_ENV_FILE:-${SCRIPT_DIR}/../../backupServices/filedata/.env}"
 RCLONE_SOURCE="${RCLONE_SOURCE:-container}"
+PAPERLESS_HEALTH_TIMEOUT_SECONDS="${PAPERLESS_HEALTH_TIMEOUT_SECONDS:-300}"
 CONTAINER_STAGE_DIR=""
 TMP_DIR="$(mktemp -d /tmp/paperless-restore-XXXXXX)"
 FILEDATA_LOCAL_DIR="${TMP_DIR}/filedata"
@@ -121,7 +122,7 @@ wait_for_pg_ready() {
 
 wait_for_paperless() {
   local status
-  local deadline=$((SECONDS + 300))
+  local deadline=$((SECONDS + PAPERLESS_HEALTH_TIMEOUT_SECONDS))
   local remaining
 
   while true; do
@@ -140,17 +141,14 @@ wait_for_paperless() {
     if [[ "${status}" == healthy ]]; then
       return 0
     fi
-    if [[ "${status}" == unhealthy ]]; then
-      error "Paperless container is unhealthy."
-      return 1
-    fi
     remaining=$((deadline - SECONDS))
     if ((remaining > 0)); then
       sleep 1
     fi
   done
 
-  error "Paperless did not become healthy within 300 seconds (status: ${status})."
+  error "Paperless did not become healthy within \
+${PAPERLESS_HEALTH_TIMEOUT_SECONDS} seconds (status: ${status})."
   return 1
 }
 
@@ -412,6 +410,10 @@ if [[ $# -gt 1 || ( $# -eq 1 && "$1" != --check-only ) ]]; then
 fi
 CHECK_ONLY=false
 [[ "${1:-}" != --check-only ]] || CHECK_ONLY=true
+if [[ ! "${PAPERLESS_HEALTH_TIMEOUT_SECONDS}" =~ ^[1-9][0-9]*$ ]]; then
+  error "PAPERLESS_HEALTH_TIMEOUT_SECONDS must be a positive integer."
+  exit 1
+fi
 REQUIRED_COMMANDS=(docker)
 if [[ "${RCLONE_SOURCE}" == env ]]; then
   REQUIRED_COMMANDS+=(rclone)

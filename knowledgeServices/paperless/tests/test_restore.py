@@ -45,7 +45,15 @@ elif name == "docker":
         sys.exit(0)
     elif args[0] == "inspect":
         if args[-1] == "paperless":
-            print("unhealthy" if os.environ.get("UNHEALTHY") else "healthy")
+            if os.environ.get("UNHEALTHY_ONCE"):
+                status_file = root / "unhealthy-status-seen"
+                if status_file.exists():
+                    print("healthy")
+                else:
+                    status_file.touch()
+                    print("unhealthy")
+            else:
+                print("unhealthy" if os.environ.get("UNHEALTHY") else "healthy")
         else:
             print("false" if (root / "stopped").exists() else "true")
     elif args[0] == "stop" and args[1] == "filedata-backup":
@@ -125,9 +133,12 @@ class PaperlessRestoreTests(unittest.TestCase):
                 env=env,
                 check=False,
             )
-            commands = [
-                json.loads(line) for line in (root / "commands").read_text().splitlines()
-            ]
+            command_log = root / "commands"
+            commands = (
+                [json.loads(line) for line in command_log.read_text().splitlines()]
+                if command_log.exists()
+                else []
+            )
             return result, commands
 
     def test_regenerates_and_verifies_before_resuming_backup(self) -> None:
@@ -168,10 +179,22 @@ class PaperlessRestoreTests(unittest.TestCase):
         self.assertNotIn(["docker", "start", "filedata-backup"], commands)
         self.assertFalse(any("/command/with-contenv" in cmd for cmd in commands))
 
-    def test_unhealthy_application_does_not_regenerate_or_resume_backup(self) -> None:
-        result, commands = self.run_restore(UNHEALTHY="1")
+    def test_transient_unhealthy_status_recovers(self) -> None:
+        result, commands = self.run_restore(UNHEALTHY_ONCE="1", SLOW_SLEEP="1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(["docker", "exec", "paperless", "document_thumbnails"], commands)
+        self.assertIn(["docker", "start", "filedata-backup"], commands)
+
+    def test_unhealthy_application_times_out_without_regenerating_or_resuming(
+        self,
+    ) -> None:
+        result, commands = self.run_restore(
+            UNHEALTHY="1",
+            SLOW_SLEEP="1",
+            PAPERLESS_HEALTH_TIMEOUT_SECONDS="2",
+        )
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("container is unhealthy", result.stderr)
+        self.assertIn("did not become healthy within 2 seconds", result.stderr)
         self.assertNotIn(["docker", "exec", "paperless", "document_thumbnails"], commands)
         self.assertNotIn(["docker", "start", "filedata-backup"], commands)
 
@@ -179,6 +202,12 @@ class PaperlessRestoreTests(unittest.TestCase):
         result, commands = self.run_restore("--check-only")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(any("document_thumbnails" in cmd for cmd in commands))
+
+    def test_invalid_health_timeout_fails_before_docker_operations(self) -> None:
+        result, commands = self.run_restore(PAPERLESS_HEALTH_TIMEOUT_SECONDS="0")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("must be a positive integer", result.stderr)
+        self.assertEqual(commands, [])
 
 
 if __name__ == "__main__":
