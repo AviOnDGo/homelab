@@ -26,6 +26,14 @@ settings. Missing or invalid path entries stop deployment.
 Schedules use five BusyBox cron fields; weekday numbers range from 0 (Sunday)
 through 6 (Saturday). Startup checks the field count and allowed characters,
 but not field ranges or steps; verify schedules before deployment.
+Both backup containers use UTC. RomM, Paperless, and all three Immich filedata
+jobs share their corresponding database schedule: 03:25, 03:10, and 02:00 UTC
+daily, respectively. Matching start times do not provide a coordinated,
+point-in-time snapshot; live data can change during either backup.
+
+Both jobs run only when their respective host profiles select the service and
+the required volumes and networks are available. Re-run each backup service's
+`start-backup.sh` with the appropriate profile after changing its configuration.
 
 Before migrating an existing deployment, compare its current schedules and
 retention values with the registry and adjust the registry if necessary. Retention

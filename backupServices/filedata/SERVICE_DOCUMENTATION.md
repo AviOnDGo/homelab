@@ -147,6 +147,10 @@ select the volumes listed for those hosts. `path.local` and `path.prod` contain
 the destinations; `local` and `prod` select their matching file. The `default`
 profile requires an explicit `local` or `prod` destination choice. A registry
 entry applies the same mode, retention, and schedule to every selected host profile.
+RomM, Paperless, and each Immich filedata job share their PostgreSQL backup's
+UTC start time. These independently running jobs do not provide a coordinated
+point-in-time snapshot. Both backup profiles must select the service for both
+jobs to run; inspect each registry before deployment.
 
 ### Unified Startup
 
