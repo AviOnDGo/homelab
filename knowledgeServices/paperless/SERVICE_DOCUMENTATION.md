@@ -101,7 +101,7 @@ All other paperless containers follow the standard Watchtower update policy.
 ### 2. Synchronized Document File Backup
 
 - **Service:** `backupServices/filedata/`
-- **Schedule:** Daily at 4:15 AM (`15 4 * * *`) — intentionally offset from DB backup
+- **Schedule:** Daily at 3:10 AM UTC (`10 3 * * *`) — starts with the DB backup
 - **Format:** rclone crypt mirror
 - **Destination:** `gdrive-crypt:paperless/current/`; `gdrive-crypt` is a crypt remote
   backed by the Google Drive root (`gdrive:`)

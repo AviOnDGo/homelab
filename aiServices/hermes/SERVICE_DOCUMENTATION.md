@@ -82,7 +82,7 @@ restart Hermes and verify the mount:
 
 ```bash
 docker restart hermes
-docker exec hermes stat -f -c '%T' /opt/data/workspace/secondBrain
+docker exec hermes stat -f -c '%T' /opt/data/workspace
 ```
 
 For an eCryptfs-hosted vault, the filesystem type should be `ecryptfs`. To avoid

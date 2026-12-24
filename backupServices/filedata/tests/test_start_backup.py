@@ -186,13 +186,13 @@ else:
             "openwebui": ("14", "20 2 * * *"),
             "firefox": ("14", "10 4 * * *"),
             "syncthing": ("7", "15 1 * * *"),
-            "romm": ("30", "0 5 * * *"),
+            "romm": ("30", "25 3 * * *"),
             "freshrss": ("7", "0 4 * * *"),
-            "paperless": ("0", "15 4 * * *"),
+            "paperless": ("0", "10 3 * * *"),
             "radicale": ("7", "0 3 * * *"),
-            "immich-library": ("30", "0 3 * * *"),
-            "immich-profile": ("30", "15 3 * * *"),
-            "immich-upload": ("30", "30 3 * * *"),
+            "immich-library": ("30", "0 2 * * *"),
+            "immich-profile": ("30", "0 2 * * *"),
+            "immich-upload": ("30", "0 2 * * *"),
             "jackett": ("7", "30 4 * * *"),
             "jellyfin": ("7", "20 1 * * *"),
             "radarr": ("2", "20 4 * * *"),
@@ -225,6 +225,33 @@ else:
             text = (ROOT / example).read_text()
             for suffix in ("_BACKUP_MODE=", "_RETENTION_DAYS=", "_CRON_SCHEDULE="):
                 self.assertNotIn(suffix, text)
+
+    def test_filedata_schedules_match_associated_databases(self):
+        database_schedules = {
+            entry[0]: entry[-1]
+            for entry in (
+                line.split("|")
+                for line in (ROOT.parent / "postgres" / "backup-databases.conf")
+                .read_text().splitlines()
+                if line and not line.startswith("#")
+            )
+        }
+        filedata_schedules = {
+            entry[0]: entry[-1]
+            for entry in (
+                line.split("|")
+                for line in (ROOT / "backup-volumes.conf").read_text().splitlines()
+                if line and not line.startswith("#")
+            )
+        }
+        for database, filedata_names in {
+            "romm": ("romm",),
+            "paperless": ("paperless",),
+            "immich": ("immich-library", "immich-profile", "immich-upload"),
+        }.items():
+            for name in filedata_names:
+                with self.subTest(database=database, filedata=name):
+                    self.assertEqual(filedata_schedules[name], database_schedules[database])
 
     def test_invalid_or_missing_registry_policy_stops_deployment(self):
         for entry in (
@@ -337,7 +364,7 @@ else:
         values = json.loads(config.stdout)["services"]["filedata-backup"]["environment"]
         self.assertEqual(values["ROMM_BACKUP_MODE"], "sync-crypt")
         self.assertEqual(values["ROMM_RETENTION_DAYS"], "30")
-        self.assertEqual(values["ROMM_CRON_SCHEDULE"], "0 5 * * *")
+        self.assertEqual(values["ROMM_CRON_SCHEDULE"], "25 3 * * *")
         self.assertEqual(values["ROMM_SYNC_CRYPT_REMOTE"], "filen-crypt:/Romm")
         self.assertEqual(values["DROPBOX_AUTH_TOKEN"], "fixture-token")
 

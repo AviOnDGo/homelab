@@ -105,13 +105,21 @@ variable. Database schedules SHALL come from `backup-databases.conf`.
 
 ### REQ-007: Backup schedule timing
 Filedata and generated PostgreSQL backup cron entries SHALL use their registered
-schedules without a global earliest start time or uniqueness requirement.
+schedules without a global earliest start time or uniqueness requirement. Both
+backup containers SHALL use UTC. Filedata jobs for RomM, Paperless, and Immich
+SHALL use the same schedules as their corresponding PostgreSQL jobs.
 
 #### Scenario: Filedata schedules follow the registry
 - **GIVEN** `backup-volumes.conf` contains the registered filedata schedules
 - **WHEN** the default filedata schedules are inspected
 - **THEN** Syncthing SHALL be scheduled at 01:15 and Jellyfin at 01:20
-- **AND** Radicale and Immich library SHALL both be scheduled at 03:00
+- **AND** Radicale SHALL be scheduled at 03:00 and Immich library at 02:00
+
+#### Scenario: Related filedata and database schedules match
+- **GIVEN** RomM, Paperless, and Immich have filedata and PostgreSQL registry entries
+- **WHEN** their cron schedules are compared
+- **THEN** each service's filedata schedules SHALL match its PostgreSQL schedule
+- **AND** both backup containers SHALL use UTC
 
 #### Scenario: Generated postgres schedules follow the registry
 - **GIVEN** `backup-databases.conf` contains the registered PostgreSQL schedules
@@ -328,7 +336,7 @@ The `paperless_filedata` volume SHALL be registered in `backup-volumes.conf` for
 - **GIVEN** Paperless backup configuration exists before the move to Knowledge Services
 - **WHEN** the default, Local, Remote PostgreSQL, and Prod filedata profiles are reviewed after the move
 - **THEN** the default and Local profiles SHALL group Paperless entries under Knowledge Services
-- **AND** existing Paperless backup modes, schedules, and remote destinations SHALL remain unchanged
+- **AND** Paperless backup modes and remote destinations SHALL remain unchanged
 - **AND** the Remote PostgreSQL and Prod filedata profiles SHALL NOT enable Paperless jobs
 
 #### Scenario: Paperless media volume is mounted in filedata-backup

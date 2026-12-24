@@ -147,6 +147,10 @@ select the volumes listed for those hosts. `path.local` and `path.prod` contain
 the destinations; `local` and `prod` select their matching file. The `default`
 profile requires an explicit `local` or `prod` destination choice. A registry
 entry applies the same mode, retention, and schedule to every selected host profile.
+RomM, Paperless, and each Immich filedata job share their PostgreSQL backup's
+UTC start time. These independently running jobs do not provide a coordinated
+point-in-time snapshot. Both backup profiles must select the service for both
+jobs to run; inspect each registry before deployment.
 
 ### Unified Startup
 
@@ -599,7 +603,7 @@ per-profile Compose edits are needed.
 |--------|----------|-----------|-------------|
 | Pi-hole | `0 2 */10 * *` | 61 days | `$PIHOLE_DROPBOX_PATH` |
 | NPM | `10 2 */7 * *` | 57 days | `$NPM_DROPBOX_PATH` |
-| RomM (Local) | `0 5 * * *` | 30 days | `filen-crypt:/Romm` |
+| RomM (Local) | `25 3 * * *` | 30 days | `filen-crypt:/Romm` |
 
 See `backup-volumes.conf` for every registered schedule and retention.
 

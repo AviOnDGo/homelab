@@ -15,7 +15,7 @@ services:
     #   - 9119:9119
     volumes:
       - filedata:/opt/data
-      - ${OBSIDIAN_VAULT_PATH}:/opt/data/workspace/secondBrain
+      - ${OBSIDIAN_VAULT_PATH}:/opt/data/workspace
     command: gateway run
     networks:
       - default
