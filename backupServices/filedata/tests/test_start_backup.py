@@ -259,6 +259,18 @@ else:
             self.assertIn(f"{name}_filedata:/backup-sources/{name}:ro", override)
         self.assertNotIn("hermes_filedata", override)
 
+    def test_local_selects_jellyfin_but_not_radicale(self):
+        result = self.run_start(
+            "local",
+            MOCK_VOLUMES="radicale_filedata\njellyfin_filedata",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        override = (self.root / "override.yml").read_text()
+        self.assertNotIn("radicale_filedata", override)
+        self.assertNotIn("/usr/local/bin/backup-script.sh radicale", override)
+        self.assertIn("jellyfin_filedata:/backup-sources/jellyfin:ro", override)
+        self.assertIn("/usr/local/bin/backup-script.sh jellyfin", override)
+
     def test_rejects_bad_profile_and_invalid_configuration(self):
         for profile, destination in (
             ("other", None), ("remote", None), ("default", None),

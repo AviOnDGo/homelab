@@ -4,6 +4,34 @@ mirror and PostgreSQL state from backup.
 
 ## Requirements
 
+### REQ-010: Restore regenerates document thumbnails
+After starting the Paperless stack, the restore script SHALL poll until the application is
+healthy or the configured health-wait deadline expires, which SHALL default to 300 seconds.
+Intermediate unhealthy states SHALL NOT stop polling. After the application becomes healthy, the
+script SHALL regenerate document thumbnails and verify that each document has a nonempty thumbnail
+before marking recovery complete. It SHALL treat per-document failure messages from thumbnail
+regeneration as a failure even when the command exits successfully. Failure SHALL be reported
+without resuming backups.
+
+#### Scenario: Thumbnail recovery succeeds
+- **GIVEN** the Paperless database and filedata have been restored
+- **WHEN** the application becomes healthy
+- **THEN** the restore SHALL regenerate document thumbnails
+- **AND** it SHALL verify each document has a nonempty thumbnail before resuming backups
+
+#### Scenario: Thumbnail recovery fails
+- **GIVEN** the health-wait deadline expires, thumbnail regeneration exits unsuccessfully or
+  reports a per-document failure, or a thumbnail is missing or empty
+- **WHEN** the restore checks thumbnail recovery
+- **THEN** it SHALL exit with an error without marking recovery complete
+- **AND** it SHALL NOT restart `filedata-backup`
+
+#### Scenario: Paperless briefly reports unhealthy during startup
+- **GIVEN** Paperless reports unhealthy before becoming healthy and the deadline has not expired
+- **WHEN** the restore checks the application health
+- **THEN** it SHALL continue polling
+- **AND** it SHALL proceed with thumbnail regeneration after Paperless becomes healthy
+
 ### REQ-008: Successful recovery resumes the backup container
 After successful recovery, the restore script SHALL start an existing stopped `filedata-backup`
 container regardless of whether recovery stopped it. It SHALL leave an already-running container

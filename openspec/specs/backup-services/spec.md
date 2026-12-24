@@ -531,7 +531,7 @@ The default and Local filedata backup profiles SHALL mount `jackett_filedata` an
 - **THEN** neither `jackett_filedata` nor `transmission_filedata` SHALL be registered
 
 ### REQ-034: Jellyfin Backup Covers Configuration Only
-The default filedata backup profile SHALL select `jellyfin_filedata` as a read-only source at `/backup-sources/jellyfin` and SHALL back it up using the existing encrypted archive workflow. The profile SHALL NOT back up Jellyfin media-library bind mounts, downloads, transcodes, or cache. Jellyfin SHALL NOT be selected in Local or Prod filedata backup profiles unless those profiles deploy Jellyfin.
+The default and Local filedata backup profiles SHALL select `jellyfin_filedata` as a read-only source at `/backup-sources/jellyfin` when the volume exists and SHALL back it up using the existing encrypted archive workflow. The Prod profile SHALL NOT select Jellyfin unless it deploys the service. No profile SHALL back up Jellyfin media-library bind mounts, downloads, transcodes, or cache.
 
 #### Scenario: Default filedata profile backs up Jellyfin configuration
 - **GIVEN** the default filedata registry selection and production path file are inspected
@@ -540,12 +540,19 @@ The default filedata backup profile SHALL select `jellyfin_filedata` as a read-o
 - **AND** a dedicated Jellyfin cron job and archive destination SHALL be configured
 - **AND** no Jellyfin media-library source SHALL be registered
 
-#### Scenario: Local and Prod exclude Jellyfin backups
-- **GIVEN** the Local and Prod filedata backup profiles do not deploy Jellyfin
-- **WHEN** their source mounts, volume declarations, and cron jobs are inspected
-- **THEN** neither profile SHALL register `jellyfin_filedata`
-- **AND** neither profile SHALL schedule a Jellyfin backup job
-- **AND** neither profile SHALL require `JELLYFIN_CRON_SCHEDULE`
+#### Scenario: Local profile backs up Jellyfin configuration
+- **GIVEN** the Local filedata profile deploys Jellyfin and `jellyfin_filedata` exists
+- **WHEN** its source mounts and cron jobs are inspected
+- **THEN** `jellyfin_filedata` SHALL be mounted read-only at `/backup-sources/jellyfin`
+- **AND** a Jellyfin archive backup job SHALL be scheduled
+- **AND** no Jellyfin media-library source SHALL be registered
+
+#### Scenario: Prod excludes Jellyfin when it is not deployed
+- **GIVEN** the Prod filedata profile does not deploy Jellyfin
+- **WHEN** its source mounts, volume declarations, and cron jobs are inspected
+- **THEN** it SHALL NOT register `jellyfin_filedata`
+- **AND** it SHALL NOT schedule a Jellyfin backup job
+- **AND** it SHALL NOT require `JELLYFIN_CRON_SCHEDULE`
 
 #### Scenario: Jellyfin config can be restored without media data
 - **GIVEN** a valid encrypted Jellyfin filedata archive is available

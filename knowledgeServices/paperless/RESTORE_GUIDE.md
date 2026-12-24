@@ -128,8 +128,11 @@ The scripted order is:
 6. Wait for TCP readiness and a local SQL connection to the `postgres` maintenance database, create the target
    database if absent, restore the dump with SQL errors treated as fatal, and verify a SQL
    connection to the restored database
-7. Start the remaining Paperless services
-8. Start `filedata-backup` if it is stopped, including when it was stopped before recovery.
+7. Start the remaining Paperless services and poll until Paperless is healthy, allowing up to
+   five minutes by default. Intermediate `unhealthy` reports do not stop the wait.
+8. Regenerate document thumbnails, fail if the command reports per-document errors, and verify
+   that each document has a nonempty thumbnail
+9. Start `filedata-backup` if it is stopped, including when it was stopped before recovery.
    Leave an already-running container untouched and report startup failures with a nonzero exit.
 
 The script refuses to remove unrelated containers using the restore volumes. If recovery fails,
@@ -137,6 +140,9 @@ The script refuses to remove unrelated containers using the restore volumes. If 
 mirror. After resolving the failure and verifying recovery, restart it with
 `docker start filedata-backup`. A successful restore starts an existing stopped backup container
 regardless of its original state; failed or cancelled restores do not start it.
+
+Set `PAPERLESS_HEALTH_TIMEOUT_SECONDS` to a positive integer to change the health-wait deadline;
+the default is 300 seconds.
 
 The following operational volumes are recreated by Docker Compose and are not restored from backup:
 
@@ -167,7 +173,7 @@ unset PASSPHRASE
    docker exec -it paperless-db pg_isready -U paperless -d paperless
    ```
 
-3. Confirm restored originals and archive files are visible in the Paperless web UI.
+3. Confirm restored originals, archive files, and thumbnails are visible in the Paperless web UI.
 
 4. Check the application logs:
 
@@ -200,6 +206,12 @@ unset PASSPHRASE
 - **PostgreSQL GPG decryption fails**: verify the passphrase and that the Dropbox dump is intact.
 - **Documents are missing**: verify the mirror contains `documents/originals/` and
   `documents/archive/`; files changed after the selected database dump may need re-consumption.
+- **Thumbnail regeneration or verification fails**: inspect the reported document IDs and
+  Paperless logs, and check that their original files are present. After correcting the cause,
+  run `docker exec paperless document_thumbnails` and
+  `docker exec paperless document_sanity_checker`, then verify recovery before restarting
+  `filedata-backup`. The restore treats `Failed document <id>:` output as a failure even if the
+  command exits successfully. Regenerating thumbnails for a large library can take time.
 - **Paperless shows broken entries**: the database dump can be older than the file mirror. Recover
   the matching file state from an older Dropbox archive if one is still available, or re-consume
   the affected documents.

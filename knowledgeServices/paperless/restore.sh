@@ -19,6 +19,7 @@ GDRIVE_CRYPT_REMOTE="${GDRIVE_CRYPT_REMOTE:-gdrive-crypt}"
 GDRIVE_CRYPT_PATH="${GDRIVE_CRYPT_PATH:-paperless}"
 BACKUP_ENV_FILE="${BACKUP_ENV_FILE:-${SCRIPT_DIR}/../../backupServices/filedata/.env}"
 RCLONE_SOURCE="${RCLONE_SOURCE:-container}"
+PAPERLESS_HEALTH_TIMEOUT_SECONDS="${PAPERLESS_HEALTH_TIMEOUT_SECONDS:-300}"
 CONTAINER_STAGE_DIR=""
 TMP_DIR="$(mktemp -d /tmp/paperless-restore-XXXXXX)"
 FILEDATA_LOCAL_DIR="${TMP_DIR}/filedata"
@@ -117,6 +118,53 @@ wait_for_pg_ready() {
   done
 
   return 1
+}
+
+wait_for_paperless() {
+  local status
+  local deadline=$((SECONDS + PAPERLESS_HEALTH_TIMEOUT_SECONDS))
+  local remaining
+
+  while true; do
+    remaining=$((deadline - SECONDS))
+    if ((remaining <= 0)); then
+      break
+    fi
+    if ! status="$(timeout "${remaining}s" docker inspect \
+      --format '{{.State.Health.Status}}' paperless)"; then
+      if ((SECONDS >= deadline)); then
+        break
+      fi
+      error "Could not check Paperless health."
+      return 1
+    fi
+    if [[ "${status}" == healthy ]]; then
+      return 0
+    fi
+    remaining=$((deadline - SECONDS))
+    if ((remaining > 0)); then
+      sleep 1
+    fi
+  done
+
+  error "Paperless did not become healthy within \
+${PAPERLESS_HEALTH_TIMEOUT_SECONDS} seconds (status: ${status})."
+  return 1
+}
+
+verify_thumbnails() {
+  docker exec paperless /command/with-contenv python3 \
+    /usr/src/paperless/src/manage.py shell -c '
+from documents.models import Document
+
+missing = []
+for document in Document.objects.all().iterator():
+    path = document.thumbnail_path
+    if not path.is_file() or path.stat().st_size == 0:
+        missing.append(str(document.pk))
+if missing:
+    raise SystemExit("Missing or empty thumbnails for document IDs: " + ", ".join(missing))
+'
 }
 
 ensure_restore_database() {
@@ -362,12 +410,16 @@ if [[ $# -gt 1 || ( $# -eq 1 && "$1" != --check-only ) ]]; then
 fi
 CHECK_ONLY=false
 [[ "${1:-}" != --check-only ]] || CHECK_ONLY=true
+if [[ ! "${PAPERLESS_HEALTH_TIMEOUT_SECONDS}" =~ ^[1-9][0-9]*$ ]]; then
+  error "PAPERLESS_HEALTH_TIMEOUT_SECONDS must be a positive integer."
+  exit 1
+fi
 REQUIRED_COMMANDS=(docker)
 if [[ "${RCLONE_SOURCE}" == env ]]; then
   REQUIRED_COMMANDS+=(rclone)
 fi
 if [[ "${CHECK_ONLY}" == false ]]; then
-  REQUIRED_COMMANDS+=(gpg zstd)
+  REQUIRED_COMMANDS+=(gpg zstd timeout tee grep)
 fi
 for cmd in "${REQUIRED_COMMANDS[@]}"; do
   if ! command -v "${cmd}" >/dev/null 2>&1; then
@@ -503,6 +555,29 @@ info "Starting full Paperless stack..."
 if ! docker compose -f "${COMPOSE_FILE}" up -d; then
   error "Paperless stack failed to start."
   docker compose -f "${COMPOSE_FILE}" down
+  exit 1
+fi
+
+info "Waiting for Paperless to become healthy..."
+if ! wait_for_paperless; then
+  error "Check logs: docker logs paperless"
+  exit 1
+fi
+
+info "Regenerating document thumbnails..."
+THUMBNAIL_LOG="${TMP_DIR}/document-thumbnails.log"
+if ! docker exec paperless document_thumbnails 2>&1 | tee "${THUMBNAIL_LOG}"; then
+  error "Document thumbnail regeneration failed."
+  exit 1
+fi
+if grep -Eq 'Failed document [0-9]+:' "${THUMBNAIL_LOG}"; then
+  error "Paperless reported document thumbnail regeneration failures."
+  exit 1
+fi
+
+info "Verifying document thumbnails..."
+if ! verify_thumbnails; then
+  error "Document thumbnail verification failed."
   exit 1
 fi
 RESTORE_COMPLETE=true
