@@ -603,7 +603,7 @@ per-profile Compose edits are needed.
 |--------|----------|-----------|-------------|
 | Pi-hole | `0 2 */10 * *` | 61 days | `$PIHOLE_DROPBOX_PATH` |
 | NPM | `10 2 */7 * *` | 57 days | `$NPM_DROPBOX_PATH` |
-| RomM (Local) | `0 5 * * *` | 30 days | `filen-crypt:/Romm` |
+| RomM (Local) | `25 3 * * *` | 30 days | `filen-crypt:/Romm` |
 
 See `backup-volumes.conf` for every registered schedule and retention.
 
