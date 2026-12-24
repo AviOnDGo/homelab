@@ -84,8 +84,8 @@ in the three Immich entries in
    Review the
    Dropbox destination in `backupServices/postgres/path.local`.
    Set the database schedule in `backup-databases.conf` before the file
-   schedules (the registry uses 02:00 versus 03:00, 03:15, and 03:30). Recreate
-   the backup container after changing the registry.
+   schedules (the database and all three file jobs use 02:00 UTC). Recreate the
+   backup container after changing the registry.
 4. Rebuild and recreate the Local filedata backup container, and recreate the
    Local PostgreSQL backup container:
 
