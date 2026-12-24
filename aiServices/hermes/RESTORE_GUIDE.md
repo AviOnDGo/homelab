@@ -102,7 +102,7 @@ Confirm that the Hermes container is running and that restored files are
 present in the volume. Verify the Obsidian vault mount separately:
 
 ```bash
-docker exec hermes ls -la /opt/data/workspace/secondBrain
+docker exec hermes ls -la /opt/data/workspace
 ```
 
 ## Troubleshooting
