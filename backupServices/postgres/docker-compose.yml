@@ -4,6 +4,8 @@ services:
     image: homelab/db-backup:local
     container_name: db-backup
     env_file: .env
+    environment:
+      TZ: UTC
     command: >
       sh -c "echo 'ERROR: Run ./start-backup.sh with a host profile' >&2; exit 1"
     restart: unless-stopped

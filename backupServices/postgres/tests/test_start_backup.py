@@ -144,6 +144,7 @@ else:
                 self.assertTrue(mounts["/run/secrets"]["read_only"])
                 command = service["command"][2]
                 environment = service["environment"]
+                self.assertEqual(environment["TZ"], "UTC")
                 for name in names:
                     self.assertIn(f"${{{name.upper()}_CRON_SCHEDULE:-}}", command)
                     self.assertIn(f"backup-script.sh {name}", command)
@@ -153,7 +154,7 @@ else:
                         environment[f"DB_BACKUP_{name.upper()}_RETENTION_DAYS"],
                         retention,
                     )
-                self.assertEqual(len(environment), 2 * len(names))
+                self.assertEqual(len(environment), 2 * len(names) + 1)
                 self.assertEqual(command.count("backup-script.sh "), len(names))
                 self.assertIn("--project-directory", (self.root / "args").read_text())
                 self.assertFalse(list(self.root.glob("postgres-compose.*.yml")))
@@ -240,6 +241,7 @@ else:
         result = self.run_start("prod")
         self.assertEqual(result.returncode, 0, result.stderr)
         environment = self.merged_config()["services"]["db-backup"]["environment"]
+        self.assertEqual(environment["TZ"], "UTC")
         self.assertEqual(environment["DB_BACKUP_FIREFLY_RETENTION_DAYS"], "1")
 
     def test_schedule_validation_checks_field_count_and_characters(self):
