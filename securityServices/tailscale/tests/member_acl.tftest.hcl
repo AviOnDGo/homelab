@@ -12,6 +12,23 @@ variables {
   tailscale_member_emails       = ["first@example.com", "second@example.com"]
 }
 
+run "admin_and_privileged_can_use_exit_nodes" {
+  command = plan
+
+  assert {
+    condition = (
+      length(jsondecode(nonsensitive(tailscale_acl.main.acl)).grants) == 1 &&
+      jsondecode(nonsensitive(tailscale_acl.main.acl)).grants[0].src == [
+        "group:admin",
+        "group:privileged",
+      ] &&
+      jsondecode(nonsensitive(tailscale_acl.main.acl)).grants[0].dst == ["autogroup:internet"] &&
+      jsondecode(nonsensitive(tailscale_acl.main.acl)).grants[0].ip == ["*"]
+    )
+    error_message = "Admin and privileged groups must share one exit-node grant."
+  }
+}
+
 run "members_receive_dns_access" {
   command = plan
 
