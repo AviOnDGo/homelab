@@ -52,7 +52,7 @@ resource "tailscale_acl" "main" {
     groups = {
       "group:admin":      [var.tailscale_admin_email],
       "group:privileged": var.tailscale_privileged_emails,
-      "group:member":     [],
+      "group:member":     var.tailscale_member_emails,
     },
     tagOwners = {
       "tag:server": ["group:admin"],

@@ -87,3 +87,19 @@ through Terraform inputs and the deployment workflow.
 - **WHEN** Terraform constructs the Tailscale ACL
 - **THEN** all supplied identities SHALL be members of `group:privileged`
 - **AND** the deployment workflow SHALL obtain the list from a GitHub secret
+
+### REQ-008: Member group accepts multiple identities
+The Tailscale member ACL group SHALL use a sensitive list of identities supplied
+through Terraform inputs and the deployment workflow.
+
+#### Scenario: Member identities are configured
+- **GIVEN** identities are supplied in `tailscale_member_emails`
+- **WHEN** Terraform constructs the Tailscale ACL
+- **THEN** all supplied identities SHALL be members of `group:member`
+- **AND** the deployment workflow SHALL obtain the list from a GitHub secret
+- **AND** the member ACL SHALL permit access to `tag:server` on port 53
+
+#### Scenario: No member identities are configured
+- **GIVEN** an empty list is supplied in `tailscale_member_emails`
+- **WHEN** Terraform constructs the Tailscale ACL
+- **THEN** `group:member` SHALL have no identities
