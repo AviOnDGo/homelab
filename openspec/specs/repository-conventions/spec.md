@@ -120,15 +120,20 @@ in several places within `docker-compose.yml`.
 - **THEN** those values SHALL be inlined directly in the `environment:` block
 - **AND** a `.env` file SHALL NOT be created solely for those values
 
-### REQ-006: No PUID or PGID in compose files
-No `docker-compose.yml` in the repository SHALL include `PUID` or `PGID`
-environment variables. UID/GID mapping is not managed at the compose level
-for this homelab.
+### REQ-006: LinuxServer user and group IDs
+LinuxServer image services SHALL set `PUID` and `PGID` to `1000` in their
+Compose environment. Other images SHALL NOT set `PUID` or `PGID` in their
+Compose environment.
 
-#### Scenario: Compose file has no PUID or PGID entry
-- **GIVEN** any `docker-compose.yml` is inspected
-- **WHEN** searching for user identity mapping
-- **THEN** the file SHALL NOT contain `PUID` or `PGID` keys under any service's `environment` block
+#### Scenario: LinuxServer image uses standard IDs
+- **GIVEN** a Compose service uses a LinuxServer image
+- **WHEN** its environment is inspected
+- **THEN** `PUID` and `PGID` SHALL both be `1000`
+
+#### Scenario: Other images omit LinuxServer identity variables
+- **GIVEN** a Compose service does not use a LinuxServer image
+- **WHEN** its environment is inspected
+- **THEN** `PUID` and `PGID` SHALL NOT be set
 
 ### REQ-007: All services use restart: unless-stopped
 Every service in a `docker-compose.yml` SHALL declare `restart: unless-stopped`.

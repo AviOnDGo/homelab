@@ -404,3 +404,12 @@ The Jackett Compose stack SHALL run a FlareSolverr container on `media_network` 
 - **GIVEN** the Jackett stack is deployed
 - **WHEN** Docker port bindings are inspected
 - **THEN** the FlareSolverr API port SHALL NOT be published on the host
+
+### REQ-039: Jellyfin User and Timezone Configuration
+The Jellyfin Compose service SHALL set `PUID` and `PGID` to `1000` and `TZ` to `UTC`.
+
+#### Scenario: Jellyfin environment is configured
+- **GIVEN** the standalone Jellyfin Compose configuration
+- **WHEN** the service environment is inspected
+- **THEN** `PUID` and `PGID` SHALL both be `1000`
+- **AND** `TZ` SHALL be `UTC`

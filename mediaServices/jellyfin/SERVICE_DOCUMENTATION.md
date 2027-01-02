@@ -4,6 +4,14 @@
 
 Jellyfin provides media playback for Movies, TVSeries, and Music. It runs as an independent Compose stack on `media_network` and `security_network`, listens on container port `8096`, and routes external HTTP(S) egress through the Gluetun proxy at `gluetun:8888`. External user access is routed through Nginx Proxy Manager.
 
+## User and Timezone
+
+The LinuxServer image is configured with `PUID: 1000`, `PGID: 1000`, and
+`TZ: UTC`. Ensure UID 1000 and GID 1000 have read and write access to the
+configuration volume and read and directory traversal access to the media
+directories. If necessary, adjust host permissions or access control lists to
+grant that access.
+
 ## Persistent Data
 
 | Data | Mount | Backup |
