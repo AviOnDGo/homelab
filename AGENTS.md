@@ -200,6 +200,12 @@ When agents create or update PRs:
 - Link to related OpenSpec changes or documentation
 - Verify links are correct before opening the PR
 
+### Review Feedback
+
+When fixing a PR review comment, reassess all changes in the PR for related
+issues that could prompt another CodeRabbit review comment. Fix verified issues
+within the PR's scope and validate the changes.
+
 ---
 
 ## 6️⃣  Cursor / Copilot Rules (if present)
