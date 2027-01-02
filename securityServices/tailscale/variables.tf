@@ -36,6 +36,12 @@ variable "tailscale_privileged_emails" {
   sensitive   = true
 }
 
+variable "tailscale_member_emails" {
+  type        = list(string)
+  description = "Secret: emails with member Tailscale ACL access"
+  sensitive   = true
+}
+
 variable "tailscale_tailnet" {
   type        = string
   description = "Non-secret Tailscale tailnet name (usually <user>@gmail.com)"

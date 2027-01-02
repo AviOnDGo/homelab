@@ -132,6 +132,7 @@ or identity secrets:
 | `TAILSCALE_OAUTH_CLIENT_SECRET` | **Secret** (`secrets`) | Tailscale OAuth client secret |
 | `TAILSCALE_ADMIN_EMAIL` | **Secret** (`secrets`) | Identity in the Tailscale admin group |
 | `TAILSCALE_PRIVILEGED_EMAILS` | **Secret** (`secrets`) | JSON array of identities in the Tailscale privileged group |
+| `TAILSCALE_MEMBER_EMAILS` | **Secret** (`secrets`) | JSON array of identities in the Tailscale member group |
 
 GitHub Actions variable names are not Terraform variable names. The workflow
 maps repository variables and secrets to Terraform inputs such as
@@ -144,6 +145,13 @@ with `TAILSCALE_PRIVILEGED_EMAILS`, containing a JSON array such as
 `["first@example.com", "second@example.com"]`. For local runs, rename
 `tailscale_privileged_email` to `tailscale_privileged_emails` and supply a list,
 even when it contains only one address. Review `terraform plan` before applying.
+Set `TAILSCALE_MEMBER_EMAILS` to a JSON array such as
+`["member@example.com"]` in the relevant GitHub Actions environment or
+repository secrets before deployment; use `[]` for no members. Supply
+`tailscale_member_emails` as a list for local runs as well. Member identities
+must join the tailnet, and the member ACL permits access to `tag:server` on
+port 53 only. A push of Tailscale Terraform changes to `main` automatically
+applies the production configuration; manual workflow runs also apply changes.
 The `credentials_file` input authenticates the Google provider, not the GCS
 backend. Before local initialization, configure the state bucket in a private
 `backend.hcl` based on
