@@ -73,3 +73,4 @@ jobs:
         env:
           GOOGLE_APPLICATION_CREDENTIALS: /tmp/gcp-credentials.json
           TF_VAR_tailscale_privileged_emails: ${{ secrets.TAILSCALE_PRIVILEGED_EMAILS }}
+          TF_VAR_tailscale_member_emails: ${{ secrets.TAILSCALE_MEMBER_EMAILS }}
