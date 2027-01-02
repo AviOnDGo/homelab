@@ -54,6 +54,13 @@ resource "tailscale_acl" "main" {
       "group:privileged": var.tailscale_privileged_emails,
       "group:member":     var.tailscale_member_emails,
     },
+    grants = [
+      {
+        src = ["group:admin", "group:privileged"]
+        dst = ["autogroup:internet"]
+        ip  = ["*"]
+      },
+    ],
     tagOwners = {
       "tag:server": ["group:admin"],
     },
