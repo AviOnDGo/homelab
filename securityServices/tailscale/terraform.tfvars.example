@@ -10,3 +10,4 @@ tailscale_oauth_client_id     = "your-oauth-client-id"
 tailscale_oauth_client_secret = "your-oauth-client-secret"
 tailscale_admin_email         = "admin@example.com"
 tailscale_privileged_emails   = ["first@example.com", "second@example.com"]
+tailscale_member_emails       = ["member@example.com"]
