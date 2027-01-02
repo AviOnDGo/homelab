@@ -7,9 +7,10 @@ Jellyfin provides media playback for Movies, TVSeries, and Music. It runs as an 
 ## User and Timezone
 
 The LinuxServer image is configured with `PUID: 1000`, `PGID: 1000`, and
-`TZ: UTC`. Ensure UID 1000 and GID 1000 can access the configuration volume and
-read the media directories. Adjust these values in the Compose file if the host
-uses different IDs, then recreate the container with `docker compose up -d`.
+`TZ: UTC`. Ensure UID 1000 and GID 1000 have read and write access to the
+configuration volume and read and directory traversal access to the media
+directories. If necessary, adjust host permissions or access control lists to
+grant that access.
 
 ## Persistent Data
 
